@@ -13,14 +13,7 @@
   "cache": {
     "image": "redis:8",
     "memory": "128m",
-    "args": [
-      "--requirepass",
-      "cartworks",
-      "--maxmemory",
-      "96mb",
-      "--maxmemory-policy",
-      "allkeys-lru"
-    ],
+    "args": ["--requirepass", "cartworks", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru"],
     "variables": {
       "REDIS_URL": "redis://:cartworks@{{host}}:{{port}}"
     }

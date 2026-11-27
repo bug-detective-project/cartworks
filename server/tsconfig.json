@@ -1,14 +1,10 @@
 {
   "compilerOptions": {
     "target": "es2024",
-    "lib": [
-      "es2024"
-    ],
+    "lib": ["es2024"],
     "module": "nodenext",
     "moduleResolution": "nodenext",
-    "types": [
-      "node"
-    ],
+    "types": ["node"],
     "strict": true,
     "verbatimModuleSyntax": true,
     "rewriteRelativeImportExtensions": true,
@@ -18,7 +14,5 @@
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true
   },
-  "include": [
-    "src"
-  ]
+  "include": ["src"]
 }

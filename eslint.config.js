@@ -1,4 +1,4 @@
-// ESLint for LibraryDesk (client and server). ESLint also formats the TS/JS files: the
+// ESLint for CartWorks (client and server). ESLint also formats the TS/JS files: the
 // @stylistic rules are fixed on save in VS Code (.vscode/settings.json), with `semi` off.
 // Every other file (JSON, CSS, Markdown, HTML) is formatted by Prettier (.prettierrc.json).
 import js from '@eslint/js';
