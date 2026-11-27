@@ -5,6 +5,7 @@ import { useDialog } from '../hooks/useDialog.ts';
 import { useAppSelector } from '../store/hooks.ts';
 import { selectCartCount, selectCartItems, selectCartSubtotalCents } from '../store/selectors.ts';
 import styles from './CartDrawer.module.css';
+import { CouponField } from './CouponField.tsx';
 import { cx } from './cx.ts';
 import { Icon } from './Icon.tsx';
 import ui from './ui.module.css';
@@ -59,6 +60,7 @@ export function CartDrawer({ onClose }: { onClose: () => void }) {
                   ))}
                 </ul>
                 <footer className={styles.foot}>
+                  <CouponField />
                   <div className={cx(ui.row, ui.between)}>
                     <span className={ui.muted}>Subtotal</span>
                     <b className={styles.subtotal}>{formatMoney(subtotal)}</b>

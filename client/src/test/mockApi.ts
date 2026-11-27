@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import type { CartItem } from '../store/cartSlice.ts';
-import type { Category, User } from '../api/types.ts';
+import type { Category, Product, ProductSummary, Quote, Review, User } from '../api/types.ts';
 
 /** The day every client test calls today: the Friday of the mocks. */
 export const TODAY = '2026-11-27';
@@ -73,3 +73,131 @@ export function mockApi(routes: Record<string, MockRoute> = {}) {
   vi.stubGlobal('fetch', fetchMock);
   return { calls, sent: (key: string) => calls.filter((call) => `${call.method} ${call.path}` === key) };
 }
+
+const summary = (
+  id: number,
+  slug: string,
+  name: string,
+  category: string,
+  priceCents: number,
+  extra: Partial<ProductSummary> = {},
+): ProductSummary => ({
+  id,
+  slug,
+  name,
+  category,
+  priceCents,
+  compareAtCents: null,
+  stock: 20,
+  image: `/images/${slug}-1.jpg`,
+  badge: null,
+  colors: [],
+  ratingAverage: 4.5,
+  ratingCount: 2,
+  ...extra,
+});
+
+/** A few products of the shop, in the featured order. */
+export const PRODUCTS: ProductSummary[] = [
+  summary(1, 'enameled-dutch-oven-5-5-qt', 'Enameled Dutch Oven, 5.5 qt', 'cookware', 12900, { badge: 'Best seller', colors: ['Persimmon', 'Juniper', 'Oat'], ratingAverage: 4.7, ratingCount: 3, stock: 24 }),
+  summary(2, 'cast-iron-skillet-10-in', 'Cast Iron Skillet, 10 in', 'cookware', 4800, { ratingAverage: 4.9 }),
+  summary(7, 'stoneware-cup-and-saucer', 'Stoneware Cup & Saucer', 'tableware', 2200, { colors: ['Lagoon', 'Sand'], stock: 48, ratingAverage: 4.8 }),
+  summary(9, 'acacia-salad-bowl-set', 'Acacia Salad Bowl Set', 'tableware', 7200, { compareAtCents: 8500, badge: 'Sale', ratingAverage: 4.2 }),
+  summary(13, 'french-press-34-oz', 'French Press, 34 oz', 'coffee-and-tea', 3950, { stock: 3, ratingAverage: 4.4 }),
+  summary(20, 'beeswax-taper-candles', 'Beeswax Taper Candles, pair', 'home', 1800, { stock: 0, ratingAverage: null, ratingCount: 0 }),
+];
+
+export const DUTCH_OVEN: Product = {
+  ...PRODUCTS[0]!,
+  description: 'Enameled cast iron that goes from stove to oven to table.',
+  images: [1, 2, 3].map((photo) => `/images/enameled-dutch-oven-5-5-qt-${photo}.jpg`),
+};
+
+export const REVIEWS: Review[] = [
+  { id: 1, author: 'Hannah L.', rating: 5, title: 'Worth every dollar', body: 'The lid fits tight. It is **heavy**, so two hands when it is full.', verifiedBuyer: true, postedOn: '2026-11-18' },
+  { id: 2, author: 'Marcus O.', rating: 4, title: 'Great pot, color slightly darker than the photo', body: 'Bakes sourdough beautifully.', verifiedBuyer: false, postedOn: '2026-11-09' },
+  { id: 3, author: 'Sofia P.', rating: 5, title: 'Replaced three pans', body: 'Soup, bread, roast chicken.', verifiedBuyer: false, postedOn: '2026-10-30' },
+];
+
+/** The catalog as the server lists it: by department, by words of the name, in the order asked. */
+export function listProducts(request: MockRequest) {
+  const category = request.query.get('category') ?? '';
+  const words = (request.query.get('q') ?? '').toLowerCase();
+  const sort = request.query.get('sort') ?? 'featured';
+  const items = PRODUCTS.filter((product) => (!category || product.category === category) && product.name.toLowerCase().includes(words));
+  const by: Record<string, (a: ProductSummary, b: ProductSummary) => number> = {
+    featured: () => 0,
+    price_asc: (a, b) => a.priceCents - b.priceCents,
+    price_desc: (a, b) => b.priceCents - a.priceCents,
+    top_rated: (a, b) => (b.ratingAverage ?? 0) - (a.ratingAverage ?? 0),
+  };
+  return { items: [...items].sort(by[sort]) };
+}
+
+const COUPONS: Record<string, { description: string; discount: (subtotal: number) => number }> = {
+  WELCOME10: { description: '10% off', discount: (subtotal) => Math.floor((subtotal * 10 + 50) / 100) },
+  COZY15: { description: '$15.00 off', discount: (subtotal) => Math.min(1500, subtotal) },
+};
+
+/** What the server answers to a quote, with the shop's rules: 7% tax, $6.95 of shipping below $75, four payments. */
+export function quoteOf(items: { productId: number; quantity: number; color?: string | null }[], couponCode?: string | null): Quote {
+  const lines = items.map((item) => {
+    const product = PRODUCTS.find((candidate) => candidate.id === item.productId)!;
+    return {
+      productId: product.id,
+      slug: product.slug,
+      name: product.name,
+      image: product.image,
+      color: item.color ?? null,
+      unitPriceCents: product.priceCents,
+      quantity: item.quantity,
+      lineTotalCents: product.priceCents * item.quantity,
+      stock: product.stock,
+    };
+  });
+  const subtotalCents = lines.reduce((sum, line) => sum + line.lineTotalCents, 0);
+  const coupon = couponCode ? COUPONS[couponCode.toUpperCase()] : undefined;
+  const discountCents = coupon ? coupon.discount(subtotalCents) : 0;
+  const base = subtotalCents - discountCents;
+  const shippingCents = lines.length === 0 || base >= 7500 ? 0 : 695;
+  const taxCents = Math.floor((base * 7 + 50) / 100);
+  const totalCents = base + shippingCents + taxCents;
+  const each = Math.floor(totalCents / 4);
+  return {
+    lines,
+    coupon: coupon ? { code: couponCode!.toUpperCase(), description: coupon.description } : null,
+    subtotalCents,
+    discountCents,
+    shippingCents,
+    taxCents,
+    totalCents,
+    installments: ['2026-11-27', '2026-12-11', '2026-12-25', '2027-01-08'].map((dueOn, index) => ({
+      sequence: index + 1,
+      dueOn,
+      amountCents: index === 0 ? totalCents - each * 3 : each,
+      paidOn: null,
+    })),
+  };
+}
+
+type CartBody = { items: { productId: number; quantity: number }[]; couponCode?: string | null; code?: string };
+
+/** The routes the shop screens use, answering like the server. A test overrides the ones it is about. */
+export const SHOP_ROUTES: Record<string, MockRoute> = {
+  'GET /api/products': listProducts,
+  'GET /api/products/enameled-dutch-oven-5-5-qt': DUTCH_OVEN,
+  'GET /api/products/enameled-dutch-oven-5-5-qt/reviews': REVIEWS,
+  'POST /api/cart/quote': (request: MockRequest) => {
+    const body = request.body as CartBody;
+    return quoteOf(body.items, body.couponCode);
+  },
+  'POST /api/coupons/validate': (request: MockRequest) => {
+    const body = request.body as CartBody;
+    const code = (body.code ?? '').trim().toUpperCase();
+    const coupon = COUPONS[code];
+    if (!coupon) {
+      return refusal(422, 'Check the highlighted fields', { code: 'This coupon does not exist.' });
+    }
+    return { code, description: coupon.description, discountCents: quoteOf(body.items, code).discountCents };
+  },
+};
