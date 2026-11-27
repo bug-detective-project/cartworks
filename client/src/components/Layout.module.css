@@ -1,0 +1,274 @@
+.wrap {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 24px;
+}
+.main {
+  min-height: 60vh;
+  padding-top: 28px;
+  padding-bottom: 56px;
+}
+.skip {
+  position: absolute;
+  top: -100px;
+  left: 8px;
+  z-index: 50;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--brand);
+  color: #fff;
+}
+.skip:focus {
+  top: 8px;
+}
+
+/* Header */
+.announce {
+  padding: 7px 16px;
+  background: var(--announce-bg);
+  color: var(--announce-ink);
+  font-size: 13px;
+  font-weight: 500;
+  text-align: center;
+}
+.header {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  border-bottom: 1px solid var(--border);
+  background: var(--raised);
+}
+.bar {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  height: 68px;
+}
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  color: var(--brand);
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.mark {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--brand);
+  color: #fff;
+}
+.nav {
+  display: flex;
+  gap: 4px;
+}
+.nav a {
+  padding: 8px 12px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.nav a:hover,
+.nav a[aria-current] {
+  background: var(--sunken);
+  color: var(--ink);
+}
+.search {
+  position: relative;
+  flex: 1;
+  max-width: 340px;
+  margin-left: auto;
+}
+.search input {
+  width: 100%;
+  height: 40px;
+  padding: 0 14px 0 38px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+}
+.search svg {
+  position: absolute;
+  top: 11px;
+  left: 13px;
+  color: var(--muted);
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.account {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 10px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.account:hover {
+  background: var(--sunken);
+}
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 700;
+}
+.cart {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--brand);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+}
+.count {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 700;
+}
+.menuButton {
+  display: none;
+  width: 42px;
+  height: 42px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+.menuButton:hover {
+  background: var(--sunken);
+}
+.mobileMenu {
+  padding: 12px 16px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--raised);
+}
+.mobileMenu a {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 8px;
+  border-top: 1px solid var(--border);
+  font-weight: 600;
+  text-decoration: none;
+}
+.mobileMenu .search {
+  max-width: none;
+  margin: 0 0 8px;
+}
+
+/* Footer */
+.footer {
+  border-top: 1px solid var(--border);
+  background: var(--raised);
+  color: var(--muted);
+  font-size: 13px;
+}
+.footerInner {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+  padding-top: 22px;
+  padding-bottom: 22px;
+}
+.perks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+}
+.perks span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+/* The menu only exists below 768px; on wider screens its button and its panel are not shown. */
+@media (min-width: 768px) {
+  .mobileMenu {
+    display: none;
+  }
+}
+
+/* Tablet: the departments go to a second line, under the logo, the search and the cart. */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .bar {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    height: auto;
+    padding-top: 12px;
+  }
+  .nav {
+    order: 5;
+    width: 100%;
+    margin-left: -12px;
+    padding-bottom: 8px;
+  }
+  .search {
+    max-width: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .wrap {
+    padding: 0 16px;
+  }
+  .main {
+    padding-top: 20px;
+    padding-bottom: 40px;
+  }
+  .bar {
+    justify-content: space-between;
+    gap: 10px;
+    height: 60px;
+  }
+  .bar > .nav,
+  .bar > .search,
+  .account {
+    display: none;
+  }
+  .menuButton {
+    display: inline-grid;
+    place-items: center;
+  }
+  .logo {
+    font-size: 18px;
+  }
+  .cart {
+    padding: 0 12px;
+  }
+  .cartText {
+    display: none;
+  }
+}

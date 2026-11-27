@@ -4,6 +4,8 @@ import { afterEach, vi } from 'vitest';
 
 afterEach(() => {
   cleanup();
+  // A test that runs outside the browser environment has no localStorage.
+  globalThis.localStorage?.clear();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });
