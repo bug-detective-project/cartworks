@@ -1,23 +1,37 @@
 import express from 'express';
 import type { ErrorRequestHandler, RequestHandler } from 'express';
+import type { DataSource } from 'typeorm';
+import type { Cache } from './cache.ts';
 import { today } from './clock.ts';
+import { sessionSecret } from './config.ts';
+import { contractError, contractMiddleware } from './contract.ts';
 import { HttpError } from './errors.ts';
+import { authRoutes } from './routes/auth.ts';
+import { meRoutes } from './routes/me.ts';
+import { sessionMiddleware } from './session.ts';
 
 /** What the app is built from. The tests give their own database, cache and log. */
 export interface AppDeps {
+  dataSource: DataSource;
+  cache: Cache;
   log?: (line: string) => void;
 }
 
-export function createApp(deps: AppDeps = {}): express.Express {
+export function createApp(deps: AppDeps): express.Express {
   const app = express();
   app.disable('x-powered-by');
   app.use(allowedHost);
   app.use(express.json({ limit: '100kb' }));
+  app.use(sessionMiddleware(deps.cache, sessionSecret()));
+  // Every request is checked against the contract (server/openapi.yaml) before its route runs.
+  app.use(contractMiddleware());
 
   // The day of the shop: the screens count installments and return windows from it.
   app.get('/api/today', (_req, res) => {
     res.json({ today: today() });
   });
+  app.use('/api', authRoutes(deps.dataSource));
+  app.use('/api', meRoutes(deps.dataSource));
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });
@@ -49,7 +63,8 @@ const allowedHost: RequestHandler = (req, res, next) => {
  * that something went wrong.
  */
 function handleError(log: (line: string) => void): ErrorRequestHandler {
-  return (error: unknown, _req, res, _next) => {
+  return (thrown: unknown, _req, res, _next) => {
+    const error = contractError(thrown) ?? thrown;
     if (error instanceof HttpError) {
       res.status(error.status).json({ error: error.message, ...(error.fields && { fields: error.fields }) });
       return;

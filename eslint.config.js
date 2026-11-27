@@ -11,7 +11,8 @@ import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig([
-  globalIgnores(['**/node_modules/', '**/dist/']),
+  // schema.d.ts is generated from the contract (npm run contract:types -w client), never edited.
+  globalIgnores(['**/node_modules/', '**/dist/', 'client/src/api/schema.d.ts']),
   js.configs.recommended,
   tseslint.configs.recommended,
   stylistic.configs.customize({

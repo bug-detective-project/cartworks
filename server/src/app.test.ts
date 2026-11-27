@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest';
 import request from 'supertest';
-import { createApp } from './app.ts';
 import { useApi } from './test/api.ts';
 
 describe('the app', () => {
@@ -13,7 +12,7 @@ describe('the app', () => {
   });
 
   it('refuses a host that is not local with 403', async () => {
-    const response = await request(createApp()).get('/api/today').set('Host', 'shop.example.com');
+    const response = await request(api.anotherApp()).get('/api/today').set('Host', 'shop.example.com');
     expect(response.status).toBe(403);
     expect(response.body).toEqual({ error: 'Forbidden host' });
   });
