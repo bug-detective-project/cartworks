@@ -6,8 +6,11 @@ import { today } from './clock.ts';
 import { sessionSecret } from './config.ts';
 import { contractError, contractMiddleware } from './contract.ts';
 import { HttpError } from './errors.ts';
+import { productCache } from './productCache.ts';
 import { authRoutes } from './routes/auth.ts';
 import { meRoutes } from './routes/me.ts';
+import { productRoutes } from './routes/products.ts';
+import { reviewRoutes } from './routes/reviews.ts';
 import { sessionMiddleware } from './session.ts';
 
 /** What the app is built from. The tests give their own database, cache and log. */
@@ -32,6 +35,9 @@ export function createApp(deps: AppDeps): express.Express {
   });
   app.use('/api', authRoutes(deps.dataSource));
   app.use('/api', meRoutes(deps.dataSource));
+  const products = productCache(deps.cache);
+  app.use('/api', productRoutes(deps.dataSource, products));
+  app.use('/api', reviewRoutes(deps.dataSource, products));
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });
