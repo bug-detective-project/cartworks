@@ -6,6 +6,7 @@ afterEach(() => {
   cleanup();
   // A test that runs outside the browser environment has no localStorage.
   globalThis.localStorage?.clear();
+  globalThis.sessionStorage?.clear();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
 });

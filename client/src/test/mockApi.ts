@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import type { CartItem } from '../store/cartSlice.ts';
-import type { Category, Product, ProductSummary, Quote, Review, User } from '../api/types.ts';
+import type { Address, Category, Order, Product, ProductSummary, Quote, Review, User } from '../api/types.ts';
 
 /** The day every client test calls today: the Friday of the mocks. */
 export const TODAY = '2026-11-27';
@@ -200,4 +200,75 @@ export const SHOP_ROUTES: Record<string, MockRoute> = {
     }
     return { code, description: coupon.description, discountCents: quoteOf(body.items, code).discountCents };
   },
+};
+
+export const ADDRESSES: Address[] = [
+  { id: 1, label: 'Home', street: '214 Haywood Rd', unit: 'Apt 3B', city: 'Asheville', state: 'NC', zip: '28806', isDefault: true },
+  { id: 2, label: 'Work', street: '45 Patton Ave', unit: 'Suite 200', city: 'Asheville', state: 'NC', zip: '28801', isDefault: false },
+];
+
+const SHIP_TO = { name: 'Maya Thompson', street: '214 Haywood Rd', unit: 'Apt 3B', city: 'Asheville', state: 'NC', zip: '28806' };
+const CUSTOMER = { name: 'Maya Thompson', email: 'maya.thompson@example.com' };
+
+/** Maya's order of today: the cart of the mocks with WELCOME10, in four payments. */
+export const ORDER: Order = {
+  id: 10,
+  number: 'AF-10010',
+  status: 'processing',
+  placedOn: '2026-11-27',
+  deliveredOn: null,
+  subtotalCents: 19100,
+  discountCents: 1910,
+  couponCode: 'WELCOME10',
+  shippingCents: 0,
+  taxCents: 1203,
+  totalCents: 18393,
+  paymentPlan: 'pay_in_4',
+  shipTo: SHIP_TO,
+  customer: CUSTOMER,
+  items: [
+    { id: 21, productId: 1, name: 'Enameled Dutch Oven, 5.5 qt', color: 'Persimmon', image: '/images/enameled-dutch-oven-5-5-qt-1.jpg', unitPriceCents: 12900, quantity: 1, discountCents: 1290, returnableQuantity: 1 },
+    { id: 22, productId: 7, name: 'Stoneware Cup & Saucer', color: 'Lagoon', image: '/images/stoneware-cup-and-saucer-1.jpg', unitPriceCents: 2200, quantity: 2, discountCents: 440, returnableQuantity: 2 },
+    { id: 23, productId: 20, name: 'Beeswax Taper Candles, pair', color: null, image: '/images/beeswax-taper-candles-1.jpg', unitPriceCents: 1800, quantity: 1, discountCents: 180, returnableQuantity: 1 },
+  ],
+  installments: [
+    { sequence: 1, dueOn: '2026-11-27', amountCents: 4599, paidOn: '2026-11-27' },
+    { sequence: 2, dueOn: '2026-12-11', amountCents: 4598, paidOn: null },
+    { sequence: 3, dueOn: '2026-12-25', amountCents: 4598, paidOn: null },
+    { sequence: 4, dueOn: '2027-01-08', amountCents: 4598, paidOn: null },
+  ],
+  returns: [],
+};
+
+/** The same order three days after it was delivered: its items can go back. */
+export const DELIVERED: Order = { ...ORDER, id: 11, number: 'AF-10011', status: 'delivered', placedOn: '2026-11-17', deliveredOn: '2026-11-24' };
+
+/** An older order, paid in full, whose only item went back. */
+export const RETURNED: Order = {
+  ...ORDER,
+  id: 1,
+  number: 'AF-10001',
+  status: 'delivered',
+  placedOn: '2026-09-02',
+  deliveredOn: '2026-09-08',
+  subtotalCents: 5400,
+  discountCents: 0,
+  couponCode: null,
+  shippingCents: 695,
+  taxCents: 378,
+  totalCents: 6473,
+  paymentPlan: 'full',
+  items: [{ id: 1, productId: 4, name: 'Maple Cutting Board', color: null, image: '/images/maple-cutting-board-1.jpg', unitPriceCents: 5400, quantity: 1, discountCents: 0, returnableQuantity: 0 }],
+  installments: [],
+  returns: [{ id: 1, orderId: 1, status: 'approved', reason: 'Not what I expected', refundCents: 5778, requestedOn: '2026-09-13', decidedOn: '2026-09-15', items: [{ orderItemId: 1, quantity: 1 }] }],
+};
+
+/** What the account screens read, for Maya. */
+export const ACCOUNT_ROUTES: Record<string, MockRoute> = {
+  ...SHOP_ROUTES,
+  'GET /api/me/addresses': ADDRESSES,
+  'GET /api/orders': [ORDER, DELIVERED, RETURNED],
+  'GET /api/orders/10': ORDER,
+  'GET /api/orders/11': DELIVERED,
+  'GET /api/orders/1': RETURNED,
 };

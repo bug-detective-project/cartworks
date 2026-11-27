@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { CART, DANIEL, MAYA, PRIYA } from './test/mockApi.ts';
 import { renderApp } from './test/renderApp.tsx';
@@ -6,13 +6,13 @@ import { renderApp } from './test/renderApp.tsx';
 describe('who gets where', () => {
   it('sends a guest from /checkout to /signin', async () => {
     await renderApp('/checkout', { cart: CART });
-    expect(screen.getByTestId('location')).toHaveTextContent('/signin');
     expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('/signin');
   });
 
   it.each(['/orders', '/orders/7', '/account', '/admin'])('sends a guest from %s to /signin', async (path) => {
     await renderApp(path);
-    expect(screen.getByTestId('location')).toHaveTextContent('/signin');
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/signin'));
   });
 
   it('lets a signed-in customer into /checkout', async () => {
