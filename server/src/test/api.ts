@@ -1,3 +1,6 @@
+import { Agent, createServer } from 'node:http';
+import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import type { Express } from 'express';
 import request from 'supertest';
 import type { DataSource } from 'typeorm';
@@ -55,6 +58,12 @@ export function useApi(): TestApi {
   let cache: Cache | undefined;
   let app: Express;
   let anonymous: Visitor;
+  // One listening server for the whole file, which hands each request to the app of the current
+  // test, and connections that are kept open and reused: a run opens a handful of ports, not one
+  // per request (a computer with few free ports would run out of them).
+  let server: Server | undefined;
+  let origin = '';
+  const connections = new Agent({ keepAlive: true, maxSockets: 4 });
   const log: string[] = [];
   const build = () => createApp({ dataSource: dataSource!, cache: cache!, log: (line) => log.push(line) });
 
@@ -64,11 +73,18 @@ export function useApi(): TestApi {
     cache ??= await createCache(redisUrl(), TEST_REDIS_DATABASE);
     await resetDatabase(dataSource, TODAY, cache);
     app = build();
-    anonymous = visitor(request.agent(app));
+    if (!server) {
+      server = createServer((req, res) => app(req, res));
+      await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve));
+      origin = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+    }
+    anonymous = visitor(request.agent(origin));
     log.length = 0;
   });
 
   afterAll(async () => {
+    connections.destroy();
+    await new Promise((resolve) => (server ? server.close(resolve) : resolve(undefined)));
     await dataSource?.destroy();
     await cache?.close();
   });
@@ -80,6 +96,7 @@ export function useApi(): TestApi {
     let cookie = fixedCookie;
     const send = async <Body>(test: request.Test, payload?: object): Promise<Answer<Body>> => {
       test.set('Host', HOST);
+      test.agent(connections);
       if (fixedCookie) {
         test.set('Cookie', fixedCookie);
       }
@@ -111,14 +128,15 @@ export function useApi(): TestApi {
     delete: (url) => anonymous.delete(url),
     cookie: () => anonymous.cookie(),
     async as(email) {
-      const signedIn = visitor(request.agent(app));
+      const signedIn = visitor(request.agent(origin));
       const response = await signedIn.post('/api/auth/signin', { email, password: DEMO_PASSWORD });
       if (response.status !== 200) {
         throw new Error(`Could not sign in as ${email}: ${response.status} ${JSON.stringify(response.body)}`);
       }
       return signedIn;
     },
-    withCookie: (cookie, other) => visitor(request.agent(other ?? app), cookie),
+    // Another instance gets a server of its own for the one request that needs it.
+    withCookie: (cookie, other) => visitor(other ? request.agent(other) : request.agent(origin), cookie),
     anotherApp: build,
   };
 }

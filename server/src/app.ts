@@ -7,11 +7,13 @@ import { sessionSecret } from './config.ts';
 import { contractError, contractMiddleware } from './contract.ts';
 import { HttpError } from './errors.ts';
 import { productCache } from './productCache.ts';
+import { adminRoutes } from './routes/admin.ts';
 import { authRoutes } from './routes/auth.ts';
 import { cartRoutes } from './routes/cart.ts';
 import { meRoutes } from './routes/me.ts';
 import { orderRoutes } from './routes/orders.ts';
 import { productRoutes } from './routes/products.ts';
+import { returnRoutes } from './routes/returns.ts';
 import { reviewRoutes } from './routes/reviews.ts';
 import { sessionMiddleware } from './session.ts';
 
@@ -42,6 +44,8 @@ export function createApp(deps: AppDeps): express.Express {
   app.use('/api', reviewRoutes(deps.dataSource, products));
   app.use('/api', cartRoutes(deps.dataSource));
   app.use('/api', orderRoutes(deps.dataSource, products));
+  app.use('/api', returnRoutes(deps.dataSource));
+  app.use('/api', adminRoutes(deps.dataSource, products));
 
   app.use((_req, res) => {
     res.status(404).json({ error: 'Not found' });
