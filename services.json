@@ -1,0 +1,28 @@
+{
+  "db": {
+    "image": "postgres:17",
+    "memory": "256m",
+    "env": {
+      "POSTGRES_PASSWORD": "cartworks",
+      "POSTGRES_DB": "cartworks"
+    },
+    "variables": {
+      "DATABASE_URL": "postgres://postgres:cartworks@{{host}}:{{port}}/cartworks"
+    }
+  },
+  "cache": {
+    "image": "redis:8",
+    "memory": "128m",
+    "args": [
+      "--requirepass",
+      "cartworks",
+      "--maxmemory",
+      "96mb",
+      "--maxmemory-policy",
+      "allkeys-lru"
+    ],
+    "variables": {
+      "REDIS_URL": "redis://:cartworks@{{host}}:{{port}}"
+    }
+  }
+}
