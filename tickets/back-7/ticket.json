@@ -1,0 +1,11 @@
+{
+  "type": "fix",
+  "skills": {
+    "en": [
+      "Authentication and sessions"
+    ],
+    "pt": [
+      "Autenticação e sessão"
+    ]
+  }
+}

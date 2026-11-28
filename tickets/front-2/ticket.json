@@ -1,0 +1,13 @@
+{
+  "type": "fix",
+  "skills": {
+    "en": [
+      "Browser storage",
+      "Global and shared state"
+    ],
+    "pt": [
+      "Armazenamento no navegador",
+      "Estado global e compartilhado"
+    ]
+  }
+}

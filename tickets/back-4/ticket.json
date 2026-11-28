@@ -1,0 +1,13 @@
+{
+  "type": "fix",
+  "skills": {
+    "en": [
+      "Authorization and permissions",
+      "Server security"
+    ],
+    "pt": [
+      "Autorização e permissões",
+      "Segurança no servidor"
+    ]
+  }
+}

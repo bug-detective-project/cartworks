@@ -1,0 +1,13 @@
+{
+  "type": "refactor",
+  "skills": {
+    "en": [
+      "Reusing logic",
+      "Fixing and refactoring without breaking the rest"
+    ],
+    "pt": [
+      "Reaproveitamento de lógica",
+      "Corrigir e refatorar sem quebrar o resto"
+    ]
+  }
+}

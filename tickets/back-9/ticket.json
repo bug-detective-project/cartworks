@@ -1,0 +1,13 @@
+{
+  "type": "build",
+  "skills": {
+    "en": [
+      "Migrations and schema changes",
+      "Modeling and integrity"
+    ],
+    "pt": [
+      "Migrações e evolução do esquema",
+      "Modelagem e integridade"
+    ]
+  }
+}

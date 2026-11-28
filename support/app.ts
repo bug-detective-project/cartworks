@@ -14,7 +14,7 @@ export const ACCOUNTS = {
   maya: 'maya.thompson@example.com',
   /** A customer who never used a coupon. */
   jordan: 'jordan.blake@example.com',
-  staff: 'priya@alderandfinch.example',
+  staff: 'nora@alderandfinch.example',
   owner: 'daniel@alderandfinch.example',
 } as const;
 

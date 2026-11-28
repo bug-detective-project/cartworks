@@ -1,0 +1,13 @@
+{
+  "type": "fix",
+  "skills": {
+    "en": [
+      "Forms and validation",
+      "Contracts and types between front and back"
+    ],
+    "pt": [
+      "Formulários e validação",
+      "Contratos e tipos entre front e back"
+    ]
+  }
+}

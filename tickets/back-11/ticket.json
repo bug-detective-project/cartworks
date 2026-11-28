@@ -1,0 +1,13 @@
+{
+  "type": "fix",
+  "skills": {
+    "en": [
+      "Contract first (OpenAPI)",
+      "Contracts and types between front and back"
+    ],
+    "pt": [
+      "Contrato primeiro (OpenAPI)",
+      "Contratos e tipos entre front e back"
+    ]
+  }
+}

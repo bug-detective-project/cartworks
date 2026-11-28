@@ -1,6 +1,6 @@
 diff --git a/server/src/routes/orderOwner.test.ts b/server/src/routes/orderOwner.test.ts
 new file mode 100644
-index 0000000..9f5e33c
+index 0000000..5e1ad06
 --- /dev/null
 +++ b/server/src/routes/orderOwner.test.ts
 @@ -0,0 +1,54 @@
@@ -45,7 +45,7 @@ index 0000000..9f5e33c
 +
 +  it('shows any order to the shop\'s team, staff and owner', async () => {
 +    const [order] = await ordersOf(MAYA);
-+    for (const email of ['priya@alderandfinch.example', 'daniel@alderandfinch.example']) {
++    for (const email of ['nora@alderandfinch.example', 'daniel@alderandfinch.example']) {
 +      const answer = await (await api.as(email)).get<OrderBody>(`/api/orders/${order!.id}`);
 +      expect(answer.status, email).toBe(200);
 +      expect(answer.body.customer.email).toBe(MAYA);

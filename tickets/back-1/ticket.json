@@ -1,0 +1,13 @@
+{
+  "type": "fix",
+  "skills": {
+    "en": [
+      "Closing the class of the bug",
+      "Fixing and refactoring without breaking the rest"
+    ],
+    "pt": [
+      "Fechar a classe do bug",
+      "Corrigir e refatorar sem quebrar o resto"
+    ]
+  }
+}

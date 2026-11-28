@@ -1,0 +1,11 @@
+{
+  "type": "fix",
+  "skills": {
+    "en": [
+      "Authentication flow in the UI"
+    ],
+    "pt": [
+      "Fluxo de autenticação na interface"
+    ]
+  }
+}
