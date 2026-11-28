@@ -25,7 +25,8 @@ cartworks-qa/
   messages.ts            report messages (en, pt)
   playwright.config.ts   Gate 2 config (Chromium, headless, 1 worker)
   support/               Gate 2 helpers, the progress reporters, a copy of main's contract (openapi.yaml)
-                         and the database some tickets start from (legacy-addresses.sql)
+                         the database some tickets start from (legacy-addresses.sql)
+                         and the reader of the run's database for the migration ticket (database.ts)
   .github/workflows/publication.yml   the pull request checks and the qa-v<version> tag (the catalog's project.yml,
                          pinned by commit hash to the version package.json depends on; bd validate checks it)
   tickets/<id>/          one folder per ticket, named <track>-<order>: front-1, front-2, ..., back-1, ...
@@ -99,6 +100,7 @@ Each ticket branch is `main` + its `bug.patch` + its Jira card (`TICKET.en.md`, 
 
 - Black-box only: `data-testid` selectors, roles and accessible names (what a screen reader announces), and API requests. No source code, CSS classes or DOM structure.
 - **One exception, written here on purpose:** a `refactor` ticket has no behavior to show, and `bd verify` needs its Gate 2 to fail before the refactoring. Its Gate 2 keeps the behavior tests and adds one check that reads the player's code (the folder comes in `QA_APP_DIR`), for exactly what the ticket's acceptance criteria state in words (decided by Pedro, 2026-11-28).
+- **A second one, for the same reason:** the ticket whose deliverable is how the data is stored (the address migration). The API answers the same before and after it, so its Gate 2 also reads the database of the run (`support/database.ts`, with the project's own `pg`): by the values each row holds, never by the names of the new columns, plus the one thing the card states literally, that the old column is gone.
 - An answer of the API is judged by `support/openapi.yaml` (`contractProblems`), a copy of main's contract, never by the contract file of the workspace.
 - Every run uses a fresh seed. Tests read expected values from the API instead of hard-coding them.
 - Each test checks observable behavior, so any valid fix passes.
