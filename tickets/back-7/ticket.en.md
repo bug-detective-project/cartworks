@@ -18,9 +18,9 @@
 
 A customer uses the shop from a computer at her public library. She told us she always clicks **Sign out** before leaving, and that last week somebody placed an order from her account after she had left. We canceled it.
 
-I asked the partner who is building our mobile app to look, since he knows these things. His words: "Your sign-out only makes the browser forget the cookie. The session itself is still alive on your server. Anyone who kept a copy of that cookie is still signed in, for as long as the session lasts." He proved it in two minutes: he copied the cookie from his browser, clicked Sign out, and then listed his orders from a terminal with the copied cookie.
+I asked the partner who is building our mobile app to look, since he knows these things. He showed me in two minutes: he signed in, copied the cookie from his browser, clicked **Sign out**, and then listed his orders from a terminal with the copy. The site said he was signed out. The terminal did not agree.
 
-A sign-out that leaves the session open is not a sign-out.
+When a customer clicks Sign out, nobody should be able to do anything as that customer afterwards, whatever they kept.
 
 ## Steps to reproduce
 

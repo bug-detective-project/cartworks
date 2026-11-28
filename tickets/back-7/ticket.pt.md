@@ -18,9 +18,9 @@
 
 Uma cliente usa a loja num computador da biblioteca pública. Ela nos contou que sempre clica em **Sign out** antes de ir embora, e que na semana passada alguém fez um pedido na conta dela depois que ela saiu. Cancelamos o pedido.
 
-Pedi ao parceiro que está construindo o nosso app de celular para olhar, já que ele entende disso. Nas palavras dele: "O sign-out de vocês só faz o navegador esquecer o cookie. A sessão em si continua viva no servidor. Quem guardou uma cópia daquele cookie continua logado, enquanto a sessão durar." Ele provou em dois minutos: copiou o cookie do navegador, clicou em Sign out e depois listou os pedidos dele por um terminal, com o cookie copiado.
+Pedi ao parceiro que está construindo o nosso app de celular para olhar, já que ele entende disso. Ele me mostrou em dois minutos: entrou, copiou o cookie do navegador, clicou em **Sign out** e depois listou os pedidos dele por um terminal, com a cópia. O site dizia que ele tinha saído. O terminal não concordava.
 
-Um sign-out que deixa a sessão aberta não é um sign-out.
+Quando um cliente clica em Sign out, ninguém deveria conseguir fazer mais nada no nome dele depois disso, não importa o que tenha guardado.
 
 ## Passos para reproduzir
 

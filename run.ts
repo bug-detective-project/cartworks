@@ -27,6 +27,7 @@ import { parseArgs } from 'node:util';
 import { messages } from './messages.ts';
 import { allowedScriptPackages, forbiddenDependency } from './support/dependencies.ts';
 import type { Lockfile } from './support/dependencies.ts';
+import { legacyDatabase } from './support/prepare.ts';
 import type { Language, Messages } from './messages.ts';
 import type { TestRecord } from './support/progress.ts';
 
@@ -570,7 +571,11 @@ async function runGate2(context: Context): Promise<boolean> {
           throw new StepError({ name: text.steps.database, status: 'failed', error: tail(output) });
         }
       };
-      const legacy = await legacyDatabase(context.options.packageDir);
+      // A prepare.json that names no database this folder has fails the step: falling back to the
+      // sample shop would judge the ticket on data it did not ask for.
+      const legacy = await legacyDatabase(context.options.packageDir, join(QA_DIR, 'support')).catch((error: unknown) => {
+        throw new StepError({ name: text.steps.database, status: 'failed', error: error instanceof Error ? error.message : String(error) });
+      });
       if (legacy) {
         // A database written before the ticket's change, with data in it; the player's own
         // migration then has to carry that data over.
@@ -642,19 +647,6 @@ await client.connect();
 await client.query(readFileSync(process.env.QA_SQL_FILE, 'utf8'));
 await client.end();
 `;
-
-/**
- * The SQL file a ticket's Gate 2 starts from instead of the sample shop, when its
- * gate2/prepare.json says { "database": "<name>" }: support/<name>.sql.
- */
-async function legacyDatabase(packageDir: string): Promise<string | undefined> {
-  const file = join(packageDir, 'gate2', 'prepare.json');
-  if (!existsSync(file)) {
-    return undefined;
-  }
-  const { database } = JSON.parse(await readFile(file, 'utf8')) as { database?: string };
-  return database && /^[a-z0-9-]+$/.test(database) ? join(QA_DIR, 'support', `${database}.sql`) : undefined;
-}
 
 /** The type of the ticket (fix, build, refactor), from its ticket.json; undefined when it has none. */
 async function ticketType(packageDir: string): Promise<string | undefined> {

@@ -9,6 +9,8 @@ interface Priced {
 
 const sum = (parts: { amountCents: number }[]) => parts.reduce((total, part) => total + part.amountCents, 0);
 const cents = (text: string) => Math.round(Number(text.replace(/[^0-9.]/g, '')) * 100);
+/** The amount written in a piece of the screen ("Dec 11 $18.32" is 1832). */
+const money = (text: string) => cents(text.match(/\$[\d,]+\.\d{2}/)?.[0] ?? '');
 /** Carts whose totals do not divide by four, read from the shop: one teapot; one teapot and one mug. */
 const carts = async (request: APIRequestContext) => {
   const [teapot, mug] = [await product(request, 'cast-iron-teapot'), await product(request, 'stoneware-mug')];
@@ -58,8 +60,10 @@ test.describe('Ticket back-2: the four payments of Pay in 4 add up to the total'
 
     const schedule = page.getByRole('list', { name: 'Pay in 4 schedule' }).getByRole('listitem');
     await expect(schedule).toHaveCount(4);
-    const amounts = (await schedule.locator('b').allTextContents()).map(cents);
-    const total = cents(await page.getByRole('complementary', { name: 'Order summary' }).getByText('Total', { exact: true }).locator('..').innerText());
+    const amounts = (await schedule.allInnerTexts()).map(money);
+    const summary = await page.getByRole('complementary', { name: 'Order summary' }).innerText();
+    const total = money(summary.match(/\bTotal\b[^$]*\$[\d,]+\.\d{2}/)?.[0] ?? '');
+    expect(total).toBeGreaterThan(0);
     expect(amounts.reduce((a, b) => a + b, 0)).toBe(total);
   });
 });

@@ -3,7 +3,8 @@ import type { Page } from '@playwright/test';
 import { product } from '../../../support/app.ts';
 
 const cartButton = (page: Page) => page.getByRole('banner').getByRole('button', { name: /^Cart, / });
-const lines = (page: Page) => page.locator('[data-line]');
+/** The lines of the cart page: the items of its list, each under the name of its product. */
+const lines = (page: Page) => page.getByRole('listitem').filter({ has: page.getByRole('heading', { level: 2 }) });
 
 test.describe('Ticket front-2: two tabs of the shop share one cart', () => {
   test('what one tab adds is not lost when the other tab adds something else', async ({ context, request }) => {
