@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "Duas peças participam: a guarda que tira o visitante de uma página que precisa de conta, e a tela de login que o recebe. Leia primeiro `client/src/components/RequireAuth.tsx`: o que ela entrega quando redireciona para `/signin`?",
+    "A `RequireAuth` redireciona com `state={{ from: … }}`: o endereço para onde o visitante ia viaja junto com a navegação. A `client/src/pages/SignInPage.tsx` lê esse valor em `from` e o usa para decidir se mostra o aviso sobre o checkout. Agora veja o que acontece depois que o `signIn` dá certo.",
+    "Depois de entrar, a tela chama `navigate('/', { replace: true })`: sempre a loja, não importa o que `from` guarda. Vá para onde o visitante ia, e para a loja só quando não há destino: `await navigate(from ?? '/', { replace: true })`. Mantenha o `replace: true`, para o Voltar não retornar à tela de login."
+  ]
+}

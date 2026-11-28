@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "Two pieces take part: the guard that sends a guest away from a page that needs an account, and the sign-in screen that receives them. Read `client/src/components/RequireAuth.tsx` first: what does it hand over when it redirects to `/signin`?",
+    "`RequireAuth` redirects with `state={{ from: … }}`: the address the visitor was going to travels with the navigation. `client/src/pages/SignInPage.tsx` reads it into `from`, and uses it to decide whether to show the note about the checkout. Now look at what happens after `signIn` succeeds.",
+    "After signing in, the screen calls `navigate('/', { replace: true })`: always the shop, whatever `from` holds. Go where the visitor was going, and to the shop only when there is no destination: `await navigate(from ?? '/', { replace: true })`. Keep `replace: true`, so Back does not return to the sign-in screen."
+  ]
+}
