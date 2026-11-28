@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "The cart is kept in `localStorage`, which the two tabs share. Each tab also has its own copy in memory, the Redux store. Read `client/src/main.tsx` and `client/src/store/cartStorage.ts`: when does a tab read the stored cart, and when does it write it?",
+    "A tab reads the stored cart once, when it opens (`loadCart`), and writes its **whole** cart on every change (`persistCart`). The second tab never learns that the first one wrote: when it adds the cup, it saves its own cart, which has no Dutch oven, over the one the first tab saved.",
+    "The browser tells every other tab when a tab writes to `localStorage`: the `storage` event on `window`, with `key` and `newValue`. Listen to it in `cartStorage.ts`: when the key is the cart's (or `null`, which means the storage was cleared), parse the new value and dispatch `replaced(...)`, the reducer that takes a whole cart. Start listening in `main.tsx`, next to `persistCart(store)`."
+  ]
+}

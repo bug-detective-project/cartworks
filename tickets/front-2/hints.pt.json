@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "O carrinho fica no `localStorage`, que as duas abas compartilham. Cada aba também tem a sua cópia em memória, a store do Redux. Leia `client/src/main.tsx` e `client/src/store/cartStorage.ts`: quando uma aba lê o carrinho guardado, e quando ela grava?",
+    "Uma aba lê o carrinho guardado uma vez, ao abrir (`loadCart`), e grava o carrinho **inteiro** a cada mudança (`persistCart`). A segunda aba nunca fica sabendo que a primeira gravou: quando adiciona a xícara, ela salva o próprio carrinho, que não tem a panela, por cima do que a primeira aba salvou.",
+    "O navegador avisa todas as outras abas quando uma aba grava no `localStorage`: o evento `storage` em `window`, com `key` e `newValue`. Ouça esse evento em `cartStorage.ts`: quando a chave é a do carrinho (ou `null`, que significa que o armazenamento foi limpo), interprete o valor novo e despache `replaced(...)`, o reducer que recebe um carrinho inteiro. Comece a ouvir em `main.tsx`, ao lado de `persistCart(store)`."
+  ]
+}
