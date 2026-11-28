@@ -1,0 +1,65 @@
+{
+  "name": "cartworks-qa",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "bugDetective": {
+    "project": {
+      "id": "cartworks",
+      "name": "CartWorks",
+      "difficulty": "intermediate",
+      "stack": {
+        "frontend": "React · Vite · Redux Toolkit",
+        "backend": "Node.js · Express · OpenAPI",
+        "database": "PostgreSQL · TypeORM · Redis"
+      },
+      "services": {
+        "db": {
+          "image": "postgres:17",
+          "memory": "256m",
+          "env": {
+            "POSTGRES_PASSWORD": "cartworks",
+            "POSTGRES_DB": "cartworks"
+          },
+          "variables": {
+            "DATABASE_URL": "postgres://postgres:cartworks@{{host}}:{{port}}/cartworks"
+          }
+        },
+        "cache": {
+          "image": "redis:8",
+          "memory": "128m",
+          "args": [
+            "--requirepass",
+            "cartworks",
+            "--maxmemory",
+            "96mb",
+            "--maxmemory-policy",
+            "allkeys-lru"
+          ],
+          "variables": {
+            "REDIS_URL": "redis://default:cartworks@{{host}}:{{port}}"
+          }
+        }
+      }
+    }
+  },
+  "engines": {
+    "node": ">=26.12.1"
+  },
+  "scripts": {
+    "qa": "node run.ts",
+    "typecheck": "tsc --noEmit",
+    "postinstall": "playwright install chromium",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@bug-detective/catalog": "github:bug-detective-project/catalog#v1.10.0",
+    "@playwright/test": "1.64.1",
+    "@types/node": "26.6.5",
+    "ajv": "8.20.0",
+    "ajv-formats": "3.0.1",
+    "typescript": "7.0.2",
+    "vitest": "5.0.5",
+    "yaml": "2.9.1"
+  }
+}

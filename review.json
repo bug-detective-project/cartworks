@@ -1,0 +1,10 @@
+{
+  "exclude": [
+    "**/test-results/**",
+    "**/playwright-report/**",
+    "**/.vite/**",
+    "**/*.tsbuildinfo",
+    "client/src/api/schema.d.ts"
+  ],
+  "includeTests": true
+}
