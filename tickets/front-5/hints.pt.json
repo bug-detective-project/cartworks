@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "A resposta do servidor está certa: 422 com `fields: { zip: \"We don't deliver…\" }`, o campo com o nome do contrato (`server/openapi.yaml`). Siga o que o checkout faz com `error.fields` no `catch` do `submit`, em `client/src/pages/CheckoutPage.tsx`.",
+    "O checkout coloca cada campo recusado no formulário com `setError(field as keyof ShippingValues, …)`. Veja como o input do ZIP é registrado algumas linhas abaixo, e o `shippingSchema` em `client/src/forms/schemas.ts`: neste formulário o campo se chama `zipCode`. O erro é colocado em `zip`, um nome que nenhum input do formulário tem, então nada aparece. O `as` escondeu a divergência do TypeScript.",
+    "Dê aos campos do formulário os nomes do contrato. Renomeie `zipCode` para `zip` no `shippingSchema`, no formulário (`register('zip')`, `formState.errors.zip`, os valores iniciais, `fromAddress`) e tire o mapeamento `zip: zipCode` do envio do pedido. Melhor ainda, use o que a página da conta usa: o componente compartilhado `AddressFields` para os inputs e `applyServerErrors(error, setError, FIELDS)` para a resposta, que não precisa de cast."
+  ]
+}

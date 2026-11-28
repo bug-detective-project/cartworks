@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "The server's answer is right: 422 with `fields: { zip: \"We don't deliver…\" }`, the field named as in the contract (`server/openapi.yaml`). Follow what the checkout does with `error.fields` in the `catch` of `submit`, in `client/src/pages/CheckoutPage.tsx`.",
+    "The checkout puts each refused field on the form with `setError(field as keyof ShippingValues, …)`. Look at how the ZIP input is registered a few lines below, and at `shippingSchema` in `client/src/forms/schemas.ts`: in this form the field is called `zipCode`. The error is set on `zip`, a name no input of the form has, so nothing shows. The `as` hid the mismatch from TypeScript.",
+    "Name the form's fields as the contract names them. Rename `zipCode` to `zip` in `shippingSchema`, in the form (`register('zip')`, `formState.errors.zip`, the default values, `fromAddress`) and drop the `zip: zipCode` mapping when the order is sent. Better still, use what the account page uses: the shared `AddressFields` component for the inputs and `applyServerErrors(error, setError, FIELDS)` for the answer, which needs no cast."
+  ]
+}
