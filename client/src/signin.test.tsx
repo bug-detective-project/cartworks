@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { ACCOUNT_ROUTES, CART, MAYA, refusal } from './test/mockApi.ts';
 import type { MockRequest } from './test/mockApi.ts';
@@ -58,7 +58,8 @@ describe('signing in', () => {
     await fill(user, MAYA.email, 'cartworks-demo');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
     expect(await screen.findByRole('link', { name: 'Your account, Maya' })).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
+    // The header knows who signed in a moment before the navigation to the shop is applied.
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/));
   });
 
   it('shows the server\'s message for a wrong password, and keeps the email typed', async () => {
