@@ -38,7 +38,7 @@ interface SampleProduct {
 }
 
 const PRODUCTS: SampleProduct[] = [
-  { name: 'Enameled Dutch Oven, 5.5 qt', category: 'Cookware', priceCents: 12900, stock: 24, colors: ['Persimmon', 'Juniper', 'Oat'], photos: 3, badge: 'Best seller', description: 'Enameled cast iron that goes from stove to oven to table. Holds heat for slow braises, bakes a crusty loaf, and cleans up without seasoning.' },
+  { name: 'Enameled Dutch Oven, 5.5 qt', category: 'Cookware', priceCents: 12900, stock: 24, colors: ['Persimmon', 'Juniper', 'Oat'], photos: 2, badge: 'Best seller', description: 'Enameled cast iron that goes from stove to oven to table. Holds heat for slow braises, bakes a crusty loaf, and cleans up without seasoning.' },
   { name: 'Cast Iron Skillet, 10 in', category: 'Cookware', priceCents: 4800, stock: 61, description: 'Pre-seasoned and ready for the first sear. It only gets better with every meal you cook in it.' },
   { name: 'Chef\'s Knife, 8 in', category: 'Cookware', priceCents: 8900, stock: 17, description: 'A full-tang blade of high-carbon steel with a balanced handle, sharpened by hand before it ships.' },
   { name: 'Maple Cutting Board', category: 'Cookware', priceCents: 5400, stock: 33, description: 'Solid hard maple, finished with food-safe oil. Thick enough to stay put, light enough to carry to the table.' },
@@ -48,20 +48,20 @@ const PRODUCTS: SampleProduct[] = [
   { name: 'Dinner Plates, set of 4', category: 'Tableware', priceCents: 5800, stock: 26, description: 'Matte stoneware with a raised rim that keeps sauces where they belong. Safe for the dishwasher and the oven.' },
   { name: 'Acacia Salad Bowl Set', category: 'Tableware', priceCents: 7200, compareAtCents: 8500, stock: 18, badge: 'Sale', description: 'One large bowl, four small ones and a pair of servers, all cut from sustainably grown acacia.' },
   { name: 'Glass Storage Jars, set of 4', category: 'Tableware', priceCents: 3200, stock: 54, description: 'Clear, thick glass with airtight lids, for flour, beans, and everything you want to see on the shelf.' },
-  { name: 'Linen Napkins, set of 4', category: 'Tableware', priceCents: 2600, stock: 37, colors: ['Flax', 'Charcoal'], description: 'Washed linen that softens with every wash and never needs an iron.' },
-  { name: 'Stoneware Serving Bowl', category: 'Tableware', priceCents: 4200, stock: 4, description: 'Deep enough for pasta for six, with a speckled glaze that makes any salad look planned.' },
+  { name: 'Stoneware Mug', category: 'Tableware', priceCents: 1600, stock: 37, description: 'A straight-sided mug with a comfortable handle and a glossy white glaze. Holds twelve ounces.' },
+  { name: 'Turned Walnut Bowl', category: 'Tableware', priceCents: 4200, stock: 4, description: 'Turned from a single piece of walnut, with a grain that makes any salad look planned. Deep enough for pasta for six.' },
   { name: 'French Press, 34 oz', category: 'Coffee & Tea', priceCents: 3950, stock: 3, description: 'Borosilicate glass in a steel frame, with a fine mesh that keeps the grounds out of the cup.' },
-  { name: 'Cast Iron Teapot', category: 'Coffee & Tea', priceCents: 6200, stock: 15, photos: 3, description: 'A classic hobnail teapot with an enamel lining and a steel infuser. Keeps tea hot for an hour.' },
+  { name: 'Cast Iron Teapot', category: 'Coffee & Tea', priceCents: 6200, stock: 15, photos: 2, description: 'A classic hobnail teapot with an enamel lining and a steel infuser. Keeps tea hot for an hour.' },
   { name: 'Pour-Over Kettle', category: 'Coffee & Tea', priceCents: 6400, stock: 22, description: 'A gooseneck spout for a slow, steady pour, and a built-in thermometer in the lid.' },
-  { name: 'Ceramic Pour-Over Dripper', category: 'Coffee & Tea', priceCents: 2800, stock: 31, description: 'Sits on any mug and holds the heat while the coffee blooms. Uses standard cone filters.' },
-  { name: 'Loose Leaf Tea Tin', category: 'Coffee & Tea', priceCents: 1900, stock: 45, description: 'An airtight tin with a double lid that keeps tea fresh, and room for a quarter pound of leaves.' },
-  { name: 'Hand Coffee Grinder', category: 'Coffee & Tea', priceCents: 5200, stock: 14, description: 'Steel burrs and eighteen grind settings, from espresso to French press, with no cord and no noise.' },
+  { name: 'Enameled Stovetop Kettle', category: 'Coffee & Tea', priceCents: 5400, stock: 31, description: 'Enameled steel that boils fast on any burner, with a whistle you can hear from the next room.' },
+  { name: 'Porcelain Tea Caddy', category: 'Coffee & Tea', priceCents: 2800, stock: 45, description: 'A hand-painted porcelain caddy with a fitted lid that keeps a quarter pound of tea fresh.' },
+  { name: 'Hand-Crank Coffee Mill', category: 'Coffee & Tea', priceCents: 5200, stock: 14, description: 'An iron mill with steel burrs and a drawer for the grounds. No cord and no noise, just the crank.' },
   { name: 'Wool Throw Blanket', category: 'Home', priceCents: 9800, stock: 20, photos: 3, description: 'Woven from undyed wool in a herringbone pattern, with a hand-finished fringe. Warm, heavy, and made to last decades.' },
   { name: 'Beeswax Taper Candles, pair', category: 'Home', priceCents: 1800, stock: 0, description: 'Rolled from pure beeswax sheets. They burn slowly, without smoke, and smell faintly of honey.' },
-  { name: 'Woven Storage Basket', category: 'Home', priceCents: 4600, stock: 16, description: 'Handwoven seagrass with two sturdy handles, for blankets, firewood, or the things with no other home.' },
-  { name: 'Linen Kitchen Towels, set of 3', category: 'Home', priceCents: 2400, stock: 52, description: 'Absorbent, quick to dry, and lint-free on glassware. A loop on the corner for hanging.' },
+  { name: 'Terracotta Planter', category: 'Home', priceCents: 2600, stock: 16, description: 'Unglazed terracotta with a matching saucer. It breathes, so roots stay healthy between waterings.' },
+  { name: 'Wooden Serving Tray', category: 'Home', priceCents: 4600, stock: 52, description: 'Oiled hardwood with a raised edge, for breakfast in bed or everything a table needs in one trip.' },
   { name: 'Glass Bud Vase', category: 'Home', priceCents: 2200, stock: 28, description: 'Mouth-blown glass with a narrow neck that holds a single stem upright.' },
-  { name: 'Brass Candle Holder', category: 'Home', priceCents: 3600, stock: 19, description: 'Solid brass that darkens with age, with a wide base that catches every drip.' },
+  { name: 'Brass Candlestick', category: 'Home', priceCents: 3600, stock: 19, description: 'Solid brass that darkens with age, on a wide base that catches every drip.' },
 ];
 
 /** The address part of a name: "Chef's Knife, 8 in" is chefs-knife-8-in. */
@@ -107,7 +107,7 @@ const ORDERS: SampleOrder[] = [
   { who: 'marcus.osei', placed: 16, status: 'delivered', delivered: 12, plan: 'pay_in_4', lines: [['Chef\'s Knife, 8 in', 1]] },
   { who: 'hannah.lee', placed: 9, status: 'delivered', delivered: 4, lines: [['Enameled Dutch Oven, 5.5 qt', 1, 'Juniper']], returned: { status: 'requested', requested: 1, reason: 'Arrived damaged' } },
   { who: 'sofia.petrov', placed: 3, status: 'canceled', lines: [['Maple Cutting Board', 1]] },
-  { who: 'elena.ruiz', placed: 1, status: 'processing', lines: [['Pour-Over Kettle', 1], ['Ceramic Pour-Over Dripper', 1]] },
+  { who: 'elena.ruiz', placed: 1, status: 'processing', lines: [['Pour-Over Kettle', 1], ['Porcelain Tea Caddy', 1]] },
   { who: 'jordan.blake', placed: 0, status: 'shipped', lines: [['Dinner Plates, set of 4', 1]] },
   { who: 'maya.thompson', placed: 0, status: 'processing', plan: 'pay_in_4', coupon: 'WELCOME10', lines: [['Enameled Dutch Oven, 5.5 qt', 1, 'Persimmon'], ['Stoneware Cup & Saucer', 2, 'Lagoon'], ['Beeswax Taper Candles, pair', 1]] },
 ];

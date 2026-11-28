@@ -25,7 +25,7 @@ interface Props<Row> {
  */
 export function DataTable<Row>({ label, columns, rows, rowKey }: Props<Row>) {
   return (
-    <div className={ui.card}>
+    <div className={cx(ui.card, styles.wrap)}>
       <table className={styles.table} aria-label={label}>
         <thead>
           <tr>

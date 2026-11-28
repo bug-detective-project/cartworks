@@ -69,7 +69,7 @@
   gap: 4px;
 }
 .nav a {
-  padding: 8px 12px;
+  padding: 8px 10px;
   border-radius: 8px;
   color: var(--muted);
   font-weight: 500;
@@ -221,8 +221,11 @@
   }
 }
 
-/* Tablet: the departments go to a second line, under the logo, the search and the cart. */
-@media (min-width: 768px) and (max-width: 1023px) {
+/*
+ * Tablet and small laptop: the departments go to a second line, under the logo, the search and the
+ * cart. With the team's Admin link the first line is full before 1200px.
+ */
+@media (min-width: 768px) and (max-width: 1199px) {
   .bar {
     flex-wrap: wrap;
     row-gap: 6px;

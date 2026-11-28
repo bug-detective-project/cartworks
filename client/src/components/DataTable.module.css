@@ -1,3 +1,9 @@
+/* A table wider than its card scrolls inside the card (a tablet with many columns); the page never does. */
+.wrap {
+  /* The hidden heading of the buttons column is positioned: it must scroll with the table too. */
+  position: relative;
+  overflow-x: auto;
+}
 .table {
   width: 100%;
   border-collapse: collapse;

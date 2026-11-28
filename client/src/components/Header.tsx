@@ -93,9 +93,9 @@ export function Header() {
           <Search onSearch={search} />
           <div className={styles.actions}>
             {team && (
-              <Link className={styles.account} to="/admin">
+              <Link className={styles.account} to="/admin" aria-label="Store admin">
                 <Icon name="store" />
-                Store admin
+                Admin
               </Link>
             )}
             {user
