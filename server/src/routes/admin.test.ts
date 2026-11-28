@@ -6,7 +6,7 @@ import type { Visitor } from '../test/api.ts';
 import { expectContract } from '../test/contract.ts';
 
 const OWNER = 'daniel@alderandfinch.example';
-const STAFF = 'priya@alderandfinch.example';
+const STAFF = 'nora@alderandfinch.example';
 const MAYA = 'maya.thompson@example.com';
 
 /** Every route of the store admin, with a body the contract accepts. */

@@ -36,7 +36,7 @@ Every sample account signs in with the password `cartworks-demo`:
 | Account                        | Role     | What it sees                                    |
 | ------------------------------ | -------- | ----------------------------------------------- |
 | `maya.thompson@example.com`    | Customer | Four orders, two saved addresses                |
-| `priya@alderandfinch.example`  | Staff    | The store admin: orders, products and coupons   |
+| `nora@alderandfinch.example`   | Staff    | The store admin: orders, products and coupons   |
 | `daniel@alderandfinch.example` | Owner    | The store admin, and the people and their roles |
 
 | Command                                   | What it does                                                                                                         |

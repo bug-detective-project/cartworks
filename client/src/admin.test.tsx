@@ -1,18 +1,18 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { AdminProduct, Coupon, Order, User } from './api/types.ts';
-import { ADMIN_PRODUCTS, ADMIN_ROUTES, COUPON_LIST, DANIEL, DELIVERED, ORDER, PEOPLE, PRIYA, RETURN_ORDER, refusal } from './test/mockApi.ts';
+import { ADMIN_PRODUCTS, ADMIN_ROUTES, COUPON_LIST, DANIEL, DELIVERED, ORDER, PEOPLE, NORA, RETURN_ORDER, refusal } from './test/mockApi.ts';
 import type { MockRequest } from './test/mockApi.ts';
 import { renderApp } from './test/renderApp.tsx';
 
-const open = (path: string, routes = {}, user: User = PRIYA) => renderApp(path, { user, routes: { ...ADMIN_ROUTES, ...routes } });
+const open = (path: string, routes = {}, user: User = NORA) => renderApp(path, { user, routes: { ...ADMIN_ROUTES, ...routes } });
 const rows = (name: string) => within(screen.getByRole('table', { name })).getAllByRole('row').slice(1);
 
 describe('the store admin: orders', () => {
   it('shows the four numbers of the day', async () => {
     await open('/admin');
     expect(await screen.findByRole('heading', { level: 1, name: 'Store admin' })).toBeInTheDocument();
-    expect(screen.getByText('Signed in as Priya Nair')).toBeInTheDocument();
+    expect(screen.getByText('Signed in as Nora Whitfield')).toBeInTheDocument();
     const numbers = await screen.findByRole('list', { name: 'Today' });
     expect(within(numbers).getAllByRole('listitem').map((item) => item.textContent)).toEqual([
       'Sales today$1,284.6011 orders',

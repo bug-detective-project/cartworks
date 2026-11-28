@@ -1,7 +1,7 @@
 import { act, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { added } from '../store/cartSlice.ts';
-import { CART, DANIEL, MAYA, PRIYA } from '../test/mockApi.ts';
+import { CART, DANIEL, MAYA, NORA } from '../test/mockApi.ts';
 import { renderApp } from '../test/renderApp.tsx';
 
 describe('the header', () => {
@@ -37,7 +37,7 @@ describe('the header', () => {
     expect(within(banner).queryByRole('link', { name: 'Store admin' })).toBeNull();
   });
 
-  it.each([PRIYA, DANIEL])('shows Store admin to the team: $role', async (member) => {
+  it.each([NORA, DANIEL])('shows Store admin to the team: $role', async (member) => {
     await renderApp('/', { user: member });
     expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Store admin' })).toHaveAttribute('href', '/admin');
   });

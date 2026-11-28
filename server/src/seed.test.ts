@@ -53,7 +53,7 @@ describe('the sample shop', () => {
   it('has an owner, one staff member and six customers, all with the demo password', async () => {
     const users = await dataSource.getRepository(User).find({ order: { id: 'ASC' } });
     expect(users.filter((user) => user.role === 'owner').map((user) => user.email)).toEqual(['daniel@alderandfinch.example']);
-    expect(users.filter((user) => user.role === 'staff').map((user) => user.email)).toEqual(['priya@alderandfinch.example']);
+    expect(users.filter((user) => user.role === 'staff').map((user) => user.email)).toEqual(['nora@alderandfinch.example']);
     expect(users.filter((user) => user.role === 'customer')).toHaveLength(6);
     expect(await verifyPassword('cartworks-demo', users[0]!.passwordHash)).toBe(true);
   });
