@@ -1,0 +1,20 @@
+.auth {
+  max-width: 440px;
+  margin: 24px auto 0;
+}
+.card {
+  display: grid;
+  gap: 18px;
+  padding: 28px;
+}
+.center {
+  text-align: center;
+}
+@media (max-width: 767px) {
+  .auth {
+    margin-top: 0;
+  }
+  .card {
+    padding: 20px;
+  }
+}

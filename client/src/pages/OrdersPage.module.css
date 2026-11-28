@@ -1,0 +1,28 @@
+.order {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 22px;
+  text-decoration: none;
+}
+.order:hover {
+  border-color: var(--border-strong);
+}
+.photos {
+  display: flex;
+  gap: 8px;
+}
+.photos img {
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  background: var(--sunken);
+  object-fit: cover;
+}
+@media (max-width: 767px) {
+  .order {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 16px;
+  }
+}
