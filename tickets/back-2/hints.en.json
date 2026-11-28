@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "The quote and the stored order show the same four amounts, so they come from one place. The numbers of the shop live in `server/src/money.ts`: find the function that makes the payments of Pay in 4.",
+    "`installments` gives every payment `Math.round(totalCents / 4)`. 7329 / 4 is 1832.25, which rounds to 1832: four of them are 7328, and the cent that was rounded away belongs to nobody. With a total like 7331 (1832.75) each payment rounds **up**, and the four add up to a cent too many.",
+    "Do not round at all: split with whole numbers and say where the rest goes. `const each = Math.floor(totalCents / 4)` is what every payment has at least, `const left = totalCents - each * 4` is what remains (0 to 3 cents), and the first payment is `each + left`. The sum is `4 * each + left`, which is the total, for every total."
+  ]
+}

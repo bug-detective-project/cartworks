@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "A cotação e o pedido gravado mostram os mesmos quatro valores, então eles vêm de um lugar só. Os números da loja moram em `server/src/money.ts`: ache a função que monta as parcelas do Pay in 4.",
+    "A `installments` dá a cada parcela `Math.round(totalCents / 4)`. 7329 / 4 é 1832,25, que arredonda para 1832: quatro delas são 7328, e o centavo arredondado não ficou com ninguém. Com um total como 7331 (1832,75) cada parcela arredonda **para cima**, e as quatro somam um centavo a mais.",
+    "Não arredonde: divida com números inteiros e diga para onde vai o resto. `const each = Math.floor(totalCents / 4)` é o que toda parcela tem no mínimo, `const left = totalCents - each * 4` é o que sobra (de 0 a 3 centavos), e a primeira parcela é `each + left`. A soma é `4 * each + left`, que é o total, para qualquer total."
+  ]
+}
