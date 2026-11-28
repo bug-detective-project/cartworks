@@ -1,0 +1,130 @@
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 380px;
+  align-items: start;
+  gap: 28px;
+}
+.line {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 22px;
+}
+.line + .line {
+  border-top: 1px solid var(--border);
+}
+.thumb {
+  overflow: hidden;
+  width: 96px;
+  aspect-ratio: 4 / 3;
+  border-radius: 10px;
+  background: var(--sunken);
+}
+.thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.total {
+  font-weight: 700;
+  text-align: right;
+}
+.sum {
+  display: grid;
+  gap: 10px;
+}
+.sum > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.discount {
+  color: var(--ok);
+}
+.grand {
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+  font-size: 19px;
+  font-weight: 700;
+}
+.address {
+  display: grid;
+  font-style: normal;
+}
+.timeline {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  font-size: 13px;
+}
+.timeline li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  color: var(--muted);
+  text-align: center;
+}
+.timeline li::before {
+  position: absolute;
+  top: 11px;
+  left: -50%;
+  width: 100%;
+  height: 2px;
+  background: var(--border-strong);
+  content: '';
+}
+.timeline li:first-child::before {
+  display: none;
+}
+.timeline b {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  border: 2px solid var(--border-strong);
+  border-radius: 50%;
+  background: var(--sunken);
+}
+.done {
+  color: var(--ink);
+}
+.timeline .done b {
+  border-color: var(--brand);
+  background: var(--brand);
+  color: #fff;
+}
+.timeline .done::before {
+  background: var(--brand);
+}
+
+@media (max-width: 1023px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) 320px;
+    gap: 20px;
+  }
+}
+@media (max-width: 899px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 767px) {
+  .line {
+    grid-template-columns: 72px minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px;
+  }
+  .thumb {
+    width: 72px;
+  }
+  .total {
+    grid-column: 2;
+    text-align: left;
+  }
+  .timeline {
+    font-size: 11px;
+  }
+}
