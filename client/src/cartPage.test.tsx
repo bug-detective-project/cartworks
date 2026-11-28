@@ -42,6 +42,42 @@ describe('the cart page', () => {
     await waitFor(() => expect(amountOf('Subtotal (4 items)')).toHaveTextContent('$201.00'));
   });
 
+  it('names the product that is no longer for sale, marks its line and holds the checkout', async () => {
+    await open({
+      routes: {
+        ...SHOP_ROUTES,
+        'POST /api/cart/quote': () => new Response(JSON.stringify({ error: 'Check the highlighted fields', fields: { 'items': 'A product in your cart is no longer for sale', 'items.1': 'No longer for sale' } }), { status: 422 }),
+      },
+    });
+    expect(await summary().findByRole('alert')).toHaveTextContent('Stoneware Cup & Saucer is no longer for sale. Remove it to continue.');
+    const lines = screen.getAllByRole('listitem').filter((item) => item.hasAttribute('data-line'));
+    expect(lines[1]).toHaveTextContent('No longer for sale');
+    expect(lines[0]).not.toHaveTextContent('No longer for sale');
+    expect(summary().queryByRole('link', { name: 'Checkout' })).toBeNull();
+    expect(summary().getByRole('button', { name: 'Checkout' })).toBeDisabled();
+  });
+
+  it('says when the cart asks for more than there is, and holds the checkout until it fits', async () => {
+    const { user } = await open({
+      routes: {
+        ...SHOP_ROUTES,
+        'POST /api/cart/quote': (request: MockRequest) => {
+          const quote = quoteOf((request.body as { items: { productId: number; quantity: number }[] }).items);
+          return { ...quote, lines: quote.lines.map((line) => (line.productId === 7 ? { ...line, stock: 1 } : line.productId === 20 ? { ...line, stock: 0 } : line)) };
+        },
+      },
+    });
+    const lines = () => screen.getAllByRole('listitem').filter((item) => item.hasAttribute('data-line'));
+    await waitFor(() => expect(lines()[1]).toHaveTextContent('Only 1 left: lower the quantity'));
+    expect(lines()[2]).toHaveTextContent('Sold out: remove it to continue');
+    expect(summary().getByRole('button', { name: 'Checkout' })).toBeDisabled();
+
+    await user.click(within(screen.getByRole('group', { name: 'Quantity of Stoneware Cup & Saucer' })).getByRole('button', { name: 'Decrease quantity' }));
+    await user.click(within(lines()[2]!).getByRole('button', { name: 'Remove' }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove item' }));
+    expect(await summary().findByRole('link', { name: 'Checkout' })).toHaveAttribute('href', '/checkout');
+  });
+
   it('changes a quantity and updates the total and the header count', async () => {
     const { user } = await open();
     await waitFor(() => expect(amountOf('Total')).toHaveTextContent('$204.37'));
@@ -94,6 +130,8 @@ describe('the cart page', () => {
     const field = summary().getByRole('textbox', { name: 'Coupon code' });
     await user.type(field, 'NOPE{Enter}');
     expect(await summary().findByText('This coupon does not exist.')).toBeInTheDocument();
+    // The refusal comes after an answer of the server: it is announced, not only shown.
+    expect(summary().getByRole('alert')).toHaveTextContent('This coupon does not exist.');
     expect(field).toHaveAccessibleDescription('This coupon does not exist.');
     expect(field).toBeInvalid();
     expect(store.getState().cart.couponCode).toBeNull();

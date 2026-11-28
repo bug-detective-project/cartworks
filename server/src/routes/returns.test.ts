@@ -165,6 +165,16 @@ describe('returns', () => {
     expect(await api.dataSource().getRepository(ReturnRequest).countBy({ orderId: order.id })).toBe(1);
   });
 
+  it('refuses a reason that is only spaces, on its field', async () => {
+    const maya = await api.as(MAYA);
+    const { order, cups } = await deliveredCups(maya, 3);
+    const answer = await ask(maya, order.id, [{ orderItemId: cups.id, quantity: 1 }], '   ');
+    expectContract('requestReturn', answer);
+    expect(answer.status).toBe(422);
+    expect(answer.body).toMatchObject({ fields: { reason: 'Tell us why you are returning it' } });
+    expect(await api.dataSource().getRepository(ReturnRequest).countBy({ orderId: order.id })).toBe(0);
+  });
+
   it('approving gives the stock back, shows it in the shop and marks the request', async () => {
     const maya = await api.as(MAYA);
     const staff = await api.as(STAFF);

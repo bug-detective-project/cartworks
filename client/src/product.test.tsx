@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { Review } from './api/types.ts';
 import { DUTCH_OVEN, MAYA, REVIEWS, SHOP_ROUTES } from './test/mockApi.ts';
@@ -97,6 +97,8 @@ describe('the product page', () => {
     expect(await screen.findByRole('heading', { name: 'Sunday roast' })).toBeInTheDocument();
     expect(api.sent(`POST /api${PAGE}/reviews`)[0]!.body).toEqual({ rating: 4, title: 'Sunday roast', body: 'Browned and roasted in the same pot.' });
     expect(screen.getAllByRole('article')).toHaveLength(4);
+    // The stars at the top count the new review too: the product is read again.
+    await waitFor(() => expect(api.sent(`GET /api${PAGE}`)).toHaveLength(2));
     expect(screen.getByRole('textbox', { name: 'Your review' })).toHaveValue('');
   });
 

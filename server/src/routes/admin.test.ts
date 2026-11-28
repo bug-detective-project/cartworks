@@ -200,6 +200,29 @@ describe('the store admin', () => {
     expect((await staff.delete(`/api/admin/products/${created.body.id}`)).status).toBe(404);
   });
 
+  it('refuses a product whose name or description is only spaces, when adding and when changing', async () => {
+    const staff = await api.as(STAFF);
+    const added = await staff.post('/api/admin/products', { name: '   ', description: ' ', priceCents: 900, stock: 1, categoryId: 1 });
+    expectContract('adminCreateProduct', added);
+    expect(added.status).toBe(422);
+    expect(added.body).toMatchObject({ fields: { name: 'Enter the name of the product', description: 'Describe the product in a sentence or two' } });
+    const changed = await staff.patch('/api/admin/products/1', { name: '  ' });
+    expectContract('adminUpdateProduct', changed);
+    expect(changed.status).toBe(422);
+    expect(changed.body).toMatchObject({ fields: { name: 'Enter the name of the product' } });
+    expect((await api.dataSource().getRepository(Product).findOneByOrFail({ id: 1 })).name).toBe('Enameled Dutch Oven, 5.5 qt');
+  });
+
+  it('a name that differs only after a comma is another product, with its own address', async () => {
+    const staff = await api.as(STAFF);
+    const created = await staff.post<{ slug: string }>('/api/admin/products', { name: 'Dinner Plates, set of 8', description: 'Eight of them.', priceCents: 9800, stock: 5, categoryId: 2 });
+    expect(created.status).toBe(201);
+    expect(created.body.slug).toBe('dinner-plates-set-of-8');
+    // The same name again is still refused.
+    const again = await staff.post('/api/admin/products', { name: 'dinner plates, SET of 8', description: 'Eight more.', priceCents: 9800, stock: 5, categoryId: 2 });
+    expect(again.status).toBe(409);
+  });
+
   it('removing a product leaves the orders that have it as they were', async () => {
     const staff = await api.as(STAFF);
     const blanket = (await api.get<{ id: number }>('/api/products/wool-throw-blanket')).body;

@@ -4,6 +4,11 @@ const fullDay = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'long
 const shortDay = new Intl.DateTimeFormat('en-US', { timeZone: 'UTC', month: 'short', day: 'numeric' });
 const dateOf = (day: string): Date => new Date(`${day}T00:00:00Z`);
 
+/** A day of the shop some days later: 30 days after "2026-10-27" is "2026-11-26". */
+export function addDays(day: string, days: number): string {
+  return new Date(dateOf(day).getTime() + days * 86_400_000).toISOString().slice(0, 10);
+}
+
 /** Cents as the shopper reads them: 128460 is $1,284.60. The app holds cents everywhere else. */
 export function formatMoney(cents: number): string {
   return money.format(cents / 100);

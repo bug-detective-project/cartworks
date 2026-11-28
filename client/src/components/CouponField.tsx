@@ -42,7 +42,7 @@ export function CouponField({ description }: { description?: string }) {
         </button>
       </div>
       {coupon.error && (
-        <span id={`${id}-error`} className={ui.error}>
+        <span id={`${id}-error`} className={ui.error} role="alert">
           <Icon name="alert" size={15} />
           {coupon.error}
         </span>

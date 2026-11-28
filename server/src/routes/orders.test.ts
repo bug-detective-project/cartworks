@@ -153,6 +153,34 @@ describe('orders', () => {
     expect((await place(jordan, { items: [{ productId: teapot.id, quantity: 1 }], expectedTotalCents: 8078 })).status).toBe(201);
   });
 
+  it('lets a one-per-customer coupon through once, when two orders of the same customer arrive together', async () => {
+    const [teapot, kettle] = [await product('cast-iron-teapot'), await product('pour-over-kettle')];
+    const [tab, otherTab] = [await api.as(JORDAN), await api.as(JORDAN)];
+    // Both products are held for a moment, so both orders are in flight before either can be written.
+    const holder = api.dataSource().createQueryRunner();
+    await holder.startTransaction();
+    await holder.query('select id from products where id in ($1, $2) for update', [teapot.id, kettle.id]);
+    const both = Promise.all([
+      place(tab, { couponCode: 'WELCOME10', items: [{ productId: teapot.id, quantity: 1 }] }),
+      place(otherTab, { couponCode: 'WELCOME10', items: [{ productId: kettle.id, quantity: 1 }] }),
+    ]);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await holder.commitTransaction();
+    await holder.release();
+
+    expect((await both).map((answer) => answer.status).sort()).toEqual([201, 422]);
+    expect(await api.dataSource().getRepository(Order).countBy({ couponCode: 'WELCOME10', user: { email: JORDAN } })).toBe(1);
+  });
+
+  it('refuses an address whose name, street or city is only spaces, each on its field', async () => {
+    const before = await counts();
+    const answer = await place(await api.as(JORDAN), { items: [{ productId: await idOf('cast-iron-teapot'), quantity: 1 }], address: { ...address, name: '  ', street: ' ', city: '   ' } });
+    expectContract('createOrder', answer);
+    expect(answer.status).toBe(422);
+    expect(answer.body).toMatchObject({ fields: { name: 'Enter the name of who receives the order', street: 'Enter the street address', city: 'Enter the city' } });
+    expect(await counts()).toEqual(before);
+  });
+
   it('refuses WELCOME10 for a customer who used it, and stores nothing', async () => {
     const before = await counts();
     const answer = await place(await api.as(MAYA), { couponCode: 'WELCOME10', items: [{ productId: await idOf('cast-iron-teapot'), quantity: 1 }] });

@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
+import { getToday } from '../api/admin.ts';
 import { ApiError } from '../api/http.ts';
 import { getOrder } from '../api/orders.ts';
 import type { Order } from '../api/types.ts';
@@ -9,8 +10,9 @@ import { Pill } from '../components/Pill.tsx';
 import { ReturnDialog } from '../components/ReturnDialog.tsx';
 import { StatusPill } from '../components/StatusPill.tsx';
 import ui from '../components/ui.module.css';
-import { formatDay, formatMoney, formatShortDay } from '../format.ts';
+import { addDays, formatDay, formatMoney, formatShortDay } from '../format.ts';
 import { useResource } from '../hooks/useResource.ts';
+import { RETURN_WINDOW_DAYS } from '../money.ts';
 import styles from './OrderPage.module.css';
 
 const STEPS = ['Placed', 'Processing', 'Shipped', 'Delivered'];
@@ -24,6 +26,8 @@ export function OrderPage() {
   const { id = '' } = useParams();
   const placed = (useLocation().state as { placed?: boolean } | null)?.placed === true;
   const order = useResource(`order:${id}`, (signal) => getOrder(id, signal), { keepPrevious: true });
+  // The shop's day, not the browser's: the 30 days of a return are counted by the server's calendar.
+  const today = useResource('today', getToday).data?.today;
   const [returning, setReturning] = useState(false);
 
   if (order.error) {
@@ -41,7 +45,10 @@ export function OrderPage() {
     return <p className={ui.muted}>Loading…</p>;
   }
   const data = order.data;
-  const canReturn = data.status === 'delivered' && data.items.some((item) => item.returnableQuantity > 0);
+  const returnUntil = data.status === 'delivered' && data.deliveredOn ? addDays(data.deliveredOn, RETURN_WINDOW_DAYS) : undefined;
+  const somethingLeft = data.items.some((item) => item.returnableQuantity > 0);
+  const canReturn = returnUntil !== undefined && today !== undefined && today <= returnUntil && somethingLeft;
+  const tooLate = returnUntil !== undefined && today !== undefined && today > returnUntil && somethingLeft;
   const reached = REACHED[data.status];
 
   return (
@@ -66,6 +73,7 @@ export function OrderPage() {
           <div>
             <h1>{`Order ${data.number}`}</h1>
             <p className={ui.muted}>{`Placed on ${formatDay(data.placedOn)}`}</p>
+            {tooLate && <p className={cx(ui.muted, ui.small)}>{`The ${RETURN_WINDOW_DAYS} days to return this order ended on ${formatDay(returnUntil)}.`}</p>}
           </div>
           <div className={cx(ui.row, ui.wrapRow)}>
             <StatusPill order={data} />
@@ -173,7 +181,7 @@ export function OrderPage() {
                       <Pill tone={RETURN_TONE[request.status]}>{RETURN_LABEL[request.status]}</Pill>
                       <span className={cx(ui.muted, ui.small)}>{shortDate(request.requestedOn)}</span>
                     </div>
-                    <b>{`Refund of ${formatMoney(request.refundCents)}`}</b>
+                    <b>{request.status === 'refused' ? 'No refund: the shop refused this request' : `Refund of ${formatMoney(request.refundCents)}`}</b>
                     <span className={cx(ui.muted, ui.small)}>{request.reason}</span>
                   </div>
                 ))}

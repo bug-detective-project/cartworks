@@ -8,10 +8,11 @@ import type { PaymentPlan } from './entities/Order.ts';
 import { OrderItem } from './entities/OrderItem.ts';
 import { Product } from './entities/Product.ts';
 import type { ReturnRequest } from './entities/ReturnRequest.ts';
-import type { User } from './entities/User.ts';
+import { User } from './entities/User.ts';
 import { ConflictError, UnprocessableError } from './errors.ts';
 import { quote } from './pricing.ts';
 import type { Quote } from './pricing.ts';
+import { filled } from './text.ts';
 import { zipProblem } from './zip.ts';
 
 /** A line of a cart as the browser sends it: which product and how many. Never a price. */
@@ -68,13 +69,13 @@ export async function priceCart(
 ): Promise<PricedCart> {
   const found = products ?? (await manager.findBy(Product, { id: In(cart.items.map((item) => item.productId)) }));
   const byId = new Map(found.filter((product) => product.active).map((product) => [product.id, product]));
-  const lines = cart.items.map((item) => {
-    const product = byId.get(item.productId);
-    if (!product) {
-      throw new UnprocessableError({ items: 'A product in your cart is no longer for sale' });
-    }
-    return { product, quantity: item.quantity, color: item.color ?? null };
-  });
+  // A product that was hidden or removed while it sat in a cart: each such line is named by its
+  // place in the cart, so the screen can say which products they are (the cart knows their names).
+  const gone = cart.items.flatMap((item, index) => (byId.has(item.productId) ? [] : [index]));
+  if (gone.length > 0) {
+    throw new UnprocessableError({ items: 'A product in your cart is no longer for sale', ...Object.fromEntries(gone.map((index) => [`items.${index}`, 'No longer for sale'])) });
+  }
+  const lines = cart.items.map((item) => ({ product: byId.get(item.productId)!, quantity: item.quantity, color: item.color ?? null }));
   const priced = lines.map((line) => ({ unitPriceCents: line.product.priceCents, quantity: line.quantity }));
   const subtotalCents = priced.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
 
@@ -121,11 +122,21 @@ function stockProblem(product: Product): string {
  * first left. A problem at any step leaves the database exactly as it was.
  */
 export async function placeOrder(dataSource: DataSource, user: User, input: OrderInput, today: string): Promise<Order> {
+  const { name, street, city } = filled(
+    { name: input.address.name, street: input.address.street, city: input.address.city },
+    { name: 'Enter the name of who receives the order', street: 'Enter the street address', city: 'Enter the city' },
+  );
   const zip = zipProblem(input.address.zip);
   if (zip) {
     throw new UnprocessableError({ zip });
   }
   return dataSource.transaction(async (manager) => {
+    // A coupon of one use per customer is counted against this customer's earlier orders. The
+    // customer is locked first, so two orders of the same customer wait for each other and the
+    // second one sees the first.
+    if (input.couponCode) {
+      await manager.findOne(User, { where: { id: user.id }, lock: { mode: 'pessimistic_write' } });
+    }
     const ids = [...new Set(input.items.map((item) => item.productId))].sort((a, b) => a - b);
     const products = await manager.find(Product, { where: { id: In(ids) }, order: { id: 'ASC' }, lock: { mode: 'pessimistic_write' } });
     const cart = await priceCart(manager, input, user.id, today, products);
@@ -157,10 +168,10 @@ export async function placeOrder(dataSource: DataSource, user: User, input: Orde
         taxCents: totals.taxCents,
         totalCents: totals.totalCents,
         paymentPlan: input.paymentPlan,
-        shipName: input.address.name.trim(),
-        shipStreet: input.address.street.trim(),
+        shipName: name,
+        shipStreet: street,
         shipUnit: input.address.unit?.trim() || null,
-        shipCity: input.address.city.trim(),
+        shipCity: city,
         shipState: input.address.state,
         shipZip: input.address.zip.trim(),
         placedOn: today,

@@ -132,6 +132,14 @@ describe('the profile', () => {
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
   });
 
+  it('stays signed in, and says so, when the server could not end the session', async () => {
+    const { user } = await open('/account', { 'POST /api/auth/signout': () => new Response('{}', { status: 500 }) });
+    await user.click(await screen.findByRole('button', { name: 'Sign out' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('You could not be signed out. Try again.');
+    expect(screen.getByTestId('location')).toHaveTextContent('/account');
+    expect(within(screen.getByRole('banner')).queryByRole('link', { name: 'Sign in' })).toBeNull();
+  });
+
   it('forgets what was typed at the checkout when the customer signs out', async () => {
     sessionStorage.setItem('cartworks.checkout.v1', JSON.stringify({ userId: 3, name: 'Maya Thompson', street: '214 Haywood Rd' }));
     const { user } = await open('/account', { 'POST /api/auth/signout': () => new Response(null, { status: 204 }) });

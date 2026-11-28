@@ -7,6 +7,7 @@ import { Review } from '../entities/Review.ts';
 import { NotFoundError } from '../errors.ts';
 import type { ProductCache } from '../productCache.ts';
 import { reviewView } from '../views.ts';
+import { filled } from '../text.ts';
 
 export function reviewRoutes(dataSource: DataSource, cache: ProductCache): Router {
   const router = Router();
@@ -29,7 +30,8 @@ export function reviewRoutes(dataSource: DataSource, cache: ProductCache): Route
   router.post('/products/:slug/reviews', requireUser(dataSource), async (req, res) => {
     const product = await productOf(String(req.params.slug));
     const user = currentUser(res);
-    const { rating, title, body } = req.body as { rating: number; title: string; body: string };
+    const { rating, body } = req.body as { rating: number; title: string; body: string };
+    const { title } = filled({ title: (req.body as { title: string }).title, body }, { title: 'Give your review a title', body: 'Write a few words about the product' });
     // Whoever received this product writes as a verified buyer.
     const [received]: unknown[] = await dataSource.query(
       `select 1 from orders join order_items on order_items.order_id = orders.id
@@ -38,7 +40,7 @@ export function reviewRoutes(dataSource: DataSource, cache: ProductCache): Route
     );
     // The text is kept exactly as written. It is text, not markup: showing it safely is the screen's job.
     const review = await reviews.save(
-      reviews.create({ productId: product.id, userId: user.id, rating, title: title.trim(), body, verifiedBuyer: received !== undefined, postedOn: today() }),
+      reviews.create({ productId: product.id, userId: user.id, rating, title, body, verifiedBuyer: received !== undefined, postedOn: today() }),
     );
     // The product's stars changed: its page and the listings must not keep the old ones.
     await cache.invalidate(product.slug);

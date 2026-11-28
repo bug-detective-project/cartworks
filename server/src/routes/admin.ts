@@ -17,7 +17,8 @@ import type { Role } from '../entities/User.ts';
 import { ConflictError, FIELDS_MESSAGE, NotFoundError, UnprocessableError } from '../errors.ts';
 import { loadOrder, loadOrders, orderView, returnView } from '../orders.ts';
 import type { ProductCache } from '../productCache.ts';
-import { slugOf } from '../seed.ts';
+import { slugOf } from '../slug.ts';
+import { filled } from '../text.ts';
 import { productView, userView } from '../views.ts';
 
 /** An active product with fewer units than this is low on stock. */
@@ -145,6 +146,8 @@ export function adminRoutes(dataSource: DataSource, cache: ProductCache): Router
     );
   });
 
+  const PRODUCT_TEXT = { name: 'Enter the name of the product', description: 'Describe the product in a sentence or two' };
+
   /** Checks what the contract cannot: that the category exists and a sale price is above the price. */
   const checkProduct = async (input: { categoryId?: number; priceCents?: number; compareAtCents?: number | null }, product?: Product) => {
     if (input.categoryId !== undefined && !(await dataSource.getRepository(Category).existsBy({ id: input.categoryId }))) {
@@ -159,7 +162,7 @@ export function adminRoutes(dataSource: DataSource, cache: ProductCache): Router
 
   router.post('/admin/products', async (req, res) => {
     const input = req.body as { name: string; description: string; priceCents: number; compareAtCents?: number | null; stock: number; categoryId: number; active?: boolean };
-    const name = input.name.trim();
+    const { name, description } = filled({ name: input.name, description: input.description }, PRODUCT_TEXT);
     const slug = slugOf(name);
     if (slug === '' || (await products.existsBy({ slug }))) {
       throw new ConflictError(FIELDS_MESSAGE, { name: 'A product with this name already exists' });
@@ -170,7 +173,7 @@ export function adminRoutes(dataSource: DataSource, cache: ProductCache): Router
       products.create({
         slug,
         name,
-        description: input.description.trim(),
+        description,
         priceCents: input.priceCents,
         compareAtCents: input.compareAtCents ?? null,
         stock: input.stock,
@@ -192,11 +195,17 @@ export function adminRoutes(dataSource: DataSource, cache: ProductCache): Router
       throw new NotFoundError('Product not found');
     }
     const input = req.body as Partial<Pick<Product, 'name' | 'description' | 'priceCents' | 'compareAtCents' | 'stock' | 'categoryId' | 'active'>>;
+    // A name or a description that comes is one with something in it.
+    const text = filled(
+      { ...(input.name !== undefined && { name: input.name }), ...(input.description !== undefined && { description: input.description }) } as Record<'name' | 'description', string>,
+      PRODUCT_TEXT,
+    );
+    Object.assign(input, text);
     await checkProduct(input, product);
     // The address of a product (its slug) never changes with its name: links to it keep working.
     for (const field of ['name', 'description', 'priceCents', 'compareAtCents', 'stock', 'categoryId', 'active'] as const) {
       if (input[field] !== undefined) {
-        Object.assign(product, { [field]: typeof input[field] === 'string' ? (input[field] as string).trim() : input[field] });
+        Object.assign(product, { [field]: input[field] });
       }
     }
     await products.save(product);

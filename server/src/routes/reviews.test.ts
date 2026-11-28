@@ -72,7 +72,7 @@ describe('the reviews of a product', () => {
 
   it('refuses a rating outside 1 to 5, and an empty text', async () => {
     const maya = await api.as('maya.thompson@example.com');
-    for (const [change, field] of [[{ rating: 6 }, 'rating'], [{ rating: 0 }, 'rating'], [{ rating: 4.5 }, 'rating'], [{ body: '' }, 'body']] as const) {
+    for (const [change, field] of [[{ rating: 6 }, 'rating'], [{ rating: 0 }, 'rating'], [{ rating: 4.5 }, 'rating'], [{ body: '' }, 'body'], [{ title: '   ' }, 'title'], [{ body: '  \n ' }, 'body']] as const) {
       const answer = await maya.post<{ fields: Record<string, string> }>(`${DUTCH_OVEN}/reviews`, { ...review, ...change });
       expect(answer.status).toBe(422);
       expect(Object.keys(answer.body.fields)).toEqual([field]);

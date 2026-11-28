@@ -10,6 +10,20 @@ export class ApiError extends Error {
   }
 }
 
+let sessionEnded: (() => void) | undefined;
+
+/**
+ * Tells the app when the server stops recognizing the session (it expired, or was ended elsewhere):
+ * any request answered with 401. Asking who is signed in and trying to sign in are not that: a
+ * guest and a wrong password get 401 too. Returns how to stop listening.
+ */
+export function onSessionEnded(listener: () => void): () => void {
+  sessionEnded = listener;
+  return () => {
+    sessionEnded = sessionEnded === listener ? undefined : sessionEnded;
+  };
+}
+
 interface ErrorBody {
   error?: string;
   fields?: Record<string, string>;
@@ -24,6 +38,9 @@ export async function request<T>(path: string, init: { method?: string; body?: u
     signal: init.signal,
   });
 
+  if (response.status === 401 && !path.startsWith('/api/auth/') && !(path === '/api/me' && init.method === undefined)) {
+    sessionEnded?.();
+  }
   if (!response.ok) {
     const body = (await response.json().catch(() => ({}))) as ErrorBody;
     throw new ApiError(response.status, body.error ?? `The request failed (${response.status})`, body.fields);

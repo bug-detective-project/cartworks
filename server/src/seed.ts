@@ -18,6 +18,7 @@ import type { Role } from './entities/User.ts';
 import { hashPassword } from './passwords.ts';
 import { quote } from './pricing.ts';
 import { refundCents } from './returns.ts';
+import { slugOf } from './slug.ts';
 
 /** Every sample account signs in with this password (it is in the README). */
 export const DEMO_PASSWORD = 'cartworks-demo';
@@ -64,16 +65,8 @@ const PRODUCTS: SampleProduct[] = [
   { name: 'Brass Candlestick', category: 'Home', priceCents: 3600, stock: 19, description: 'Solid brass that darkens with age, on a wide base that catches every drip.' },
 ];
 
-/** The address part of a name: "Chef's Knife, 8 in" is chefs-knife-8-in. */
-export const slugOf = (name: string): string =>
-  name
-    .toLowerCase()
-    .replace(/&/g, 'and')
-    .replace(/'/g, '')
-    .replace(/, (set|pair).*$/, '')
-    .replace(/(\d)\.(\d)/g, '$1-$2')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-|-$/g, '');
+/** The sample products have short addresses (and photos named after them): "Dinner Plates, set of 4" is dinner-plates. */
+const sampleSlug = (name: string): string => slugOf(name.replace(/, (set|pair).*$/, ''));
 
 const PEOPLE: { name: string; email: string; role: Role; joinedOn: string; phone?: string; street: string; unit?: string; city: string; zip: string }[] = [
   { name: 'Daniel Reyes', email: 'daniel@alderandfinch.example', role: 'owner', joinedOn: '2024-03-04', street: '88 Lexington Ave', city: 'Asheville', zip: '28801' },
@@ -147,7 +140,7 @@ export async function seedDatabase(dataSource: DataSource, today: string): Promi
 
   const products = await dataSource.getRepository(Product).save(
     PRODUCTS.map((product, index) => {
-      const slug = slugOf(product.name);
+      const slug = sampleSlug(product.name);
       return {
         slug,
         name: product.name,

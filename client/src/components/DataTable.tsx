@@ -26,21 +26,22 @@ interface Props<Row> {
 export function DataTable<Row>({ label, columns, rows, rowKey }: Props<Row>) {
   return (
     <div className={cx(ui.card, styles.wrap)}>
-      <table className={styles.table} aria-label={label}>
-        <thead>
-          <tr>
+      {/* The roles are written out: below 768px the rows and cells are drawn as blocks, and a browser stops treating them as a table. */}
+      <table className={styles.table} aria-label={label} role="table">
+        <thead role="rowgroup">
+          <tr role="row">
             {columns.map((column) => (
-              <th key={column.header} scope="col" className={cx(column.align === 'right' && styles.right)}>
+              <th key={column.header} scope="col" role="columnheader" className={cx(column.align === 'right' && styles.right)}>
                 {column.actions ? <span className={ui.sr}>{column.header}</span> : column.header}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody>
+        <tbody role="rowgroup">
           {rows.map((row) => (
-            <tr key={rowKey(row)}>
+            <tr key={rowKey(row)} role="row">
               {columns.map((column) => (
-                <td key={column.header} data-label={column.actions ? undefined : column.header} className={cx(column.align === 'right' && styles.right, column.actions && styles.actions)}>
+                <td key={column.header} role="cell" data-label={column.actions ? undefined : column.header} className={cx(column.align === 'right' && styles.right, column.actions && styles.actions)}>
                   {column.cell(row)}
                 </td>
               ))}

@@ -12,5 +12,8 @@ export function parseMoney(text: string): number | undefined {
   return /^\d{1,7}(\.\d{1,2})?$/.test(typed) ? Math.round(Number(typed) * 100) : undefined;
 }
 
+/** A delivered order may be returned for this many days, the last one included (the server decides; this is to say it on the screen). */
+export const RETURN_WINDOW_DAYS = 30;
+
 /** Cents as an amount to type: 12900 is "129.00". */
 export const moneyInput = (cents: number): string => (cents / 100).toFixed(2);

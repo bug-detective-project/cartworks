@@ -88,7 +88,9 @@ code (`priceCents`).
   written in one transaction, with the products locked first, so the last units are never sold
   twice (`placeOrder` in `server/src/orders.ts`).
 - **Sessions are cookies.** The browser holds an id it cannot read from a script; what the id means
-  is in Redis (`server/src/session.ts`). Signing out ends the session on the server. An account's
+  is in Redis (`server/src/session.ts`). Signing out ends the session on the server. When the
+  server stops recognizing a session (any request answered with 401), the client forgets who was
+  signed in and a screen that needs an account asks to sign in again (`client/src/api/http.ts`). An account's
   role (`customer`, `staff`, `owner`) is read from the database on every request
   (`server/src/auth.ts`).
 - **The product cache** (`server/src/productCache.ts`) keeps a product page and the listings in
@@ -107,6 +109,10 @@ code (`priceCents`).
   goes back, less the part of the coupon it carried, plus its tax, and never more than what is left
   of what was paid for the goods (`server/src/returns.ts`). The order is locked while a request is
   written, so the same units are never held twice. A delivered order cannot be canceled.
+- **Text of spaces only** passes the contract's `minLength`, so the server trims what it stores and
+  refuses, on its field, a text left with nothing (`server/src/text.ts`).
+- **A product's address** (its slug) is made from its whole name (`server/src/slug.ts`) and never
+  changes with it; the sample products have shorter ones, which name their photos.
 - **A review is plain text.** The server keeps it exactly as written, and the page gives it to
   React as text; only `**bold**` is read in it (`client/src/reviewText.tsx`).
 - **Forms** use React Hook Form with Zod (`client/src/forms/`). Their fields are named as the

@@ -272,6 +272,7 @@ export function AccountPage() {
   // session with nobody in it reads as an expired one, and the visitor would be sent to sign in
   // again instead of to the shop.
   const leavingRef = useRef(false);
+  const [leaveProblem, setLeaveProblem] = useState(false);
   useEffect(
     () => () => {
       if (leavingRef.current) {
@@ -283,7 +284,14 @@ export function AccountPage() {
 
   const leave = async () => {
     // The session ends on the server; forgetting it only here would leave the cookie working.
-    await signOut().catch(() => undefined);
+    setLeaveProblem(false);
+    try {
+      await signOut();
+    } catch {
+      // The cookie still works: showing a guest here would be a lie.
+      setLeaveProblem(true);
+      return;
+    }
     // What was typed at the checkout belongs to this account.
     forgetDraft();
     leavingRef.current = true;
@@ -307,6 +315,11 @@ export function AccountPage() {
             <Icon name="logout" />
             Sign out
           </button>
+          {leaveProblem && (
+            <p className={cx(ui.notice, ui.danger)} role="alert" style={{ flexBasis: '100%' }}>
+              You could not be signed out. Try again.
+            </p>
+          )}
         </div>
       </div>
     </div>

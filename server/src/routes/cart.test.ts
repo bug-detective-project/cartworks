@@ -76,7 +76,13 @@ describe('coupons and quotes', () => {
     const answer = await api.post('/api/cart/quote', { items: [{ productId: await idOf('cast-iron-teapot'), quantity: 1 }, { productId: 9999, quantity: 1 }] });
     expectContract('quoteCart', answer);
     expect(answer.status).toBe(422);
-    expect(answer.body).toEqual({ error: 'Check the highlighted fields', fields: { items: 'A product in your cart is no longer for sale' } });
+    // Each line that cannot be sold is named by its place in the cart, so the screen can say which products they are.
+    expect(answer.body).toEqual({
+      error: 'Check the highlighted fields',
+      fields: { 'items': 'A product in your cart is no longer for sale', 'items.0': 'No longer for sale', 'items.1': 'No longer for sale' },
+    });
+    const mixed = await api.post<{ fields: Record<string, string> }>('/api/cart/quote', { items: [{ productId: await idOf('french-press-34-oz'), quantity: 1 }, { productId: 9999, quantity: 1 }] });
+    expect(Object.keys(mixed.body.fields).sort()).toEqual(['items', 'items.1']);
   });
 
   it('validates WELCOME10 for a first order, in any letter case', async () => {

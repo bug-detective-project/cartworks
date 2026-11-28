@@ -93,7 +93,7 @@ function Gallery({ product }: { product: Product }) {
   );
 }
 
-function Reviews({ slug, product }: { slug: string; product: Product }) {
+function Reviews({ slug, product, onPosted }: { slug: string; product: Product; onPosted: () => void }) {
   const user = useAppSelector((state) => state.session.user);
   const location = useLocation();
   const reviews = useResource<Review[]>(`reviews:${slug}`, (signal) => listReviews(slug, signal), { keepPrevious: true });
@@ -131,7 +131,16 @@ function Reviews({ slug, product }: { slug: string; product: Product }) {
             )}
         <hr className={ui.divider} />
         {user
-          ? <ReviewForm slug={slug} onPosted={reviews.reload} />
+          ? (
+              <ReviewForm
+                slug={slug}
+                onPosted={() => {
+                  reviews.reload();
+                  // The stars at the top of the page count the new review too.
+                  onPosted();
+                }}
+              />
+            )
           : (
               <Link className={ui.btn} to="/signin" state={{ from: `${location.pathname}#reviews` } satisfies SignInState}>
                 <Icon name="pencil" />
@@ -250,7 +259,7 @@ export function ProductPage() {
         </div>
       </div>
 
-      <Reviews slug={slug} product={item} />
+      <Reviews slug={slug} product={item} onPosted={product.reload} />
     </>
   );
 }

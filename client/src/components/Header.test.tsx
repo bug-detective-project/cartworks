@@ -72,6 +72,17 @@ describe('the header', () => {
     expect(button).toHaveFocus();
   });
 
+  it('closes the menu on a click outside it', async () => {
+    const { user } = await renderApp('/');
+    await user.click(screen.getByRole('button', { name: 'Menu' }));
+    // A click inside the menu, on something that is not a link, keeps it open.
+    await user.click(screen.getByRole('navigation', { name: 'Menu' }));
+    expect(screen.getByRole('navigation', { name: 'Menu' })).toBeInTheDocument();
+    await user.click(screen.getByRole('main'));
+    expect(screen.queryByRole('navigation', { name: 'Menu' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false');
+  });
+
   it('closes the menu when a link of it is followed', async () => {
     const { user } = await renderApp('/');
     await user.click(screen.getByRole('button', { name: 'Menu' }));

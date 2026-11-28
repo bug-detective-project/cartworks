@@ -8,6 +8,7 @@ import { ReturnRequest } from '../entities/ReturnRequest.ts';
 import { ConflictError, NotFoundError, UnprocessableError } from '../errors.ts';
 import { heldByReturns, loadOrder, returnView } from '../orders.ts';
 import { requestRefundCents, returnMessage, returnProblem } from '../returns.ts';
+import { filled } from '../text.ts';
 
 /** A customer asks to send back items of a delivered order. The shop's team decides (see the admin routes). */
 export function returnRoutes(dataSource: DataSource): Router {
@@ -16,7 +17,8 @@ export function returnRoutes(dataSource: DataSource): Router {
   router.post('/orders/:id/returns', requireUser(dataSource), async (req, res) => {
     const user = currentUser(res);
     const id = Number(req.params.id);
-    const { items, reason } = req.body as { items: { orderItemId: number; quantity: number }[]; reason: string };
+    const { items } = req.body as { items: { orderItemId: number; quantity: number }[]; reason: string };
+    const { reason } = filled({ reason: (req.body as { reason: string }).reason }, { reason: 'Tell us why you are returning it' });
 
     // The same line twice in one request counts together.
     const wanted = new Map<number, number>();
@@ -54,7 +56,7 @@ export function returnRoutes(dataSource: DataSource): Router {
         manager.create(ReturnRequest, {
           orderId: order.id,
           status: 'requested',
-          reason: reason.trim(),
+          reason,
           refundCents: requestRefundCents(
             order,
             lines.map((line) => ({ item: line.bought, returned: line.quantity })),

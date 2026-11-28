@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Route, Routes } from 'react-router';
+import { onSessionEnded } from './api/http.ts';
 import { Layout } from './components/Layout.tsx';
 import { RequireAuth, RequireRole } from './components/RequireAuth.tsx';
 import { AccountPage } from './pages/AccountPage.tsx';
@@ -14,7 +15,7 @@ import { RegisterPage } from './pages/RegisterPage.tsx';
 import { ShopPage } from './pages/ShopPage.tsx';
 import { SignInPage } from './pages/SignInPage.tsx';
 import { useAppDispatch, useAppSelector } from './store/hooks.ts';
-import { loadSession } from './store/sessionSlice.ts';
+import { loadSession, signedOut } from './store/sessionSlice.ts';
 
 export function App() {
   const dispatch = useAppDispatch();
@@ -25,6 +26,10 @@ export function App() {
       void dispatch(loadSession());
     }
   }, [dispatch, status]);
+
+  // The session ended on the server while the shop was open: the header stops showing the
+  // customer, and a screen that needs an account asks to sign in and comes back.
+  useEffect(() => onSessionEnded(() => dispatch(signedOut())), [dispatch]);
 
   return (
     <Routes>

@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ACCOUNT_ROUTES, DELIVERED, MAYA, refusal } from './test/mockApi.ts';
+import { ACCOUNT_ROUTES, DELIVERED, MAYA, RETURNED, refusal } from './test/mockApi.ts';
 import type { MockRequest } from './test/mockApi.ts';
 import { renderApp } from './test/renderApp.tsx';
 
@@ -35,6 +35,42 @@ describe('an order', () => {
     await open('/orders/11');
     expect(await screen.findByRole('button', { name: 'Request a return' })).toBeInTheDocument();
     expect(screen.getByText('Delivered', { selector: '[data-status]' })).toBeInTheDocument();
+  });
+
+  it('offers the return for 30 days from the delivery, the last one included, and says when they ended', async () => {
+    // Today is 2026-11-27: delivered on October 28 is the 30th day, October 27 is one too many.
+    const lastDay = await open('/orders/11', { 'GET /api/orders/11': { ...DELIVERED, deliveredOn: '2026-10-28' } });
+    expect(await screen.findByRole('button', { name: 'Request a return' })).toBeInTheDocument();
+    lastDay.unmount();
+    await open('/orders/11', { 'GET /api/orders/11': { ...DELIVERED, deliveredOn: '2026-10-27' } });
+    expect(await screen.findByText('The 30 days to return this order ended on November 26, 2026.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Request a return' })).toBeNull();
+  });
+
+  it('promises no refund for a return the shop refused', async () => {
+    const refused = { ...RETURNED, returns: [{ ...RETURNED.returns[0]!, status: 'refused' as const }] };
+    await open('/orders/1', { 'GET /api/orders/1': refused });
+    const returns = await screen.findByRole('region', { name: 'Returns' });
+    expect(returns).toHaveTextContent('Refused');
+    expect(returns).toHaveTextContent('No refund: the shop refused this request');
+    expect(returns).not.toHaveTextContent('Refund of');
+  });
+
+  it('asks to sign in again when the session ended, and comes back to the order', async () => {
+    let session = false;
+    const { user } = await open('/orders/10', {
+      'GET /api/orders/10': () => (session ? ACCOUNT_ROUTES['GET /api/orders/10'] : refusal(401, 'Sign in to continue')),
+      'POST /api/auth/signin': () => {
+        session = true;
+        return MAYA;
+      },
+    });
+    expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Sign in' })).toBeInTheDocument();
+    await user.type(screen.getByRole('textbox', { name: 'Email' }), MAYA.email);
+    await user.type(screen.getByLabelText('Password'), 'cartworks-demo');
+    await user.click(screen.getByRole('button', { name: 'Sign in' }));
+    expect(await screen.findByRole('heading', { level: 1, name: 'Order AF-10010' })).toBeInTheDocument();
   });
 
   it('shows a returned order as returned, with its refund and nothing left to return', async () => {

@@ -30,6 +30,30 @@ describe('the checkout', () => {
     expect(field('ZIP code')).toHaveValue('28801');
   });
 
+  it('empties the address when "A new address" is chosen, and the list always says what the fields hold', async () => {
+    const { user } = await open();
+    const saved = () => screen.getByRole('combobox', { name: 'Saved address' });
+    await waitFor(() => expect(field('Street address')).toHaveValue('214 Haywood Rd'));
+    expect(saved()).toHaveDisplayValue('Home · 214 Haywood Rd');
+    await user.selectOptions(saved(), 'A new address');
+    expect(field('Street address')).toHaveValue('');
+    expect(field('Apt, suite')).toHaveValue('');
+    expect(field('City')).toHaveValue('');
+    expect(field('ZIP code')).toHaveValue('');
+    expect(field('Full name')).toHaveValue('Maya Thompson');
+    // Typing over a saved address makes it a new one.
+    await user.selectOptions(saved(), 'Work · 45 Patton Ave');
+    await user.type(field('Street address'), ' B');
+    expect(saved()).toHaveDisplayValue('A new address');
+  });
+
+  it('comes back to a saved address typed in this visit with the list on that address', async () => {
+    sessionStorage.setItem('cartworks.checkout.v1', JSON.stringify({ userId: MAYA.id, name: 'Maya Thompson', street: '45 Patton Ave', unit: 'Suite 200', city: 'Asheville', state: 'NC', zip: '28801', paymentPlan: 'full' }));
+    await open();
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Saved address' })).toHaveDisplayValue('Work · 45 Patton Ave'));
+    expect(field('Street address')).toHaveValue('45 Patton Ave');
+  });
+
   it('shows the four Pay in 4 payments of the quote, and Due today', async () => {
     const { user } = await open();
     await waitFor(() => expect(summary().getByText('Total').parentElement).toHaveTextContent('$183.93'));

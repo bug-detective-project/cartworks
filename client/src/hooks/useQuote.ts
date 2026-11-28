@@ -4,6 +4,7 @@ import { ApiError } from '../api/http.ts';
 import type { Quote } from '../api/types.ts';
 import { formatMoney } from '../format.ts';
 import { couponSet, repriced } from '../store/cartSlice.ts';
+import type { CartItem } from '../store/cartSlice.ts';
 import { useAppDispatch, useAppSelector } from '../store/hooks.ts';
 import { noticed } from '../store/noticesSlice.ts';
 import { selectCartItems, selectCouponCode } from '../store/selectors.ts';
@@ -15,7 +16,7 @@ import { useResource } from './useResource.ts';
  * When the answer differs from what the cart holds (a price the shop changed, a coupon it stopped
  * accepting), the cart follows the server and a notice says what changed.
  */
-export function useQuote(): { quote: Quote | undefined; error: string | undefined; loading: boolean; reload: () => void } {
+export function useQuote(): { quote: Quote | undefined; error: string | undefined; loading: boolean; reload: () => void; gone: CartItem[] } {
   const dispatch = useAppDispatch();
   const items = useAppSelector(selectCartItems);
   const couponCode = useAppSelector(selectCouponCode);
@@ -54,11 +55,19 @@ export function useQuote(): { quote: Quote | undefined; error: string | undefine
     dispatch(repriced(changed));
   }, [dispatch, data, items]);
 
-  const message = error instanceof ApiError ? (error.fields.items ?? undefined) : undefined;
+  // The lines the server no longer sells (hidden or removed while they sat in the cart), named by
+  // their place in the cart. The cart still knows what they are called.
+  const fields = error instanceof ApiError ? error.fields : {};
+  const gone = items.filter((_item, index) => fields[`items.${index}`] !== undefined);
+  const names = gone.map((item) => item.name);
+  const message = gone.length > 0
+    ? `${names.length === 1 ? `${names[0]} is` : `${names.slice(0, -1).join(', ')} and ${names.at(-1)} are`} no longer for sale. Remove ${names.length === 1 ? 'it' : 'them'} to continue.`
+    : fields.items;
   return {
     quote: lines.length === 0 ? undefined : data,
     error: error && refusal === undefined ? (message ?? 'The totals could not be loaded.') : undefined,
     loading,
     reload,
+    gone,
   };
 }

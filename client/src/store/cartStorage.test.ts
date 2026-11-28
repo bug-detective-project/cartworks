@@ -34,6 +34,17 @@ describe('the cart in the browser', () => {
     expect(createAppStore({ cart: loadCart() }).getState().cart).toEqual({ items: CART, couponCode: 'WELCOME10' });
   });
 
+  it('opens with an empty cart when a stored quantity is not a whole number from 1 to 99', () => {
+    for (const quantity of [0, -1, 2.5, 1e9, Number.NaN]) {
+      localStorage.setItem(CART_KEY, JSON.stringify({ items: [{ ...CART[0]!, quantity }], couponCode: null }));
+      expect(loadCart(), String(quantity)).toEqual({ items: [], couponCode: null });
+    }
+    localStorage.setItem(CART_KEY, JSON.stringify({ items: [{ ...CART[0]!, unitPriceCents: -5 }], couponCode: null }));
+    expect(loadCart()).toEqual({ items: [], couponCode: null });
+    localStorage.setItem(CART_KEY, JSON.stringify({ items: [{ ...CART[0]!, quantity: 99 }], couponCode: null }));
+    expect(loadCart().items).toHaveLength(1);
+  });
+
   it('a change made in another tab replaces this tab\'s cart', () => {
     const store = createAppStore();
     persistCart(store);

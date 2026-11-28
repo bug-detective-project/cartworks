@@ -161,7 +161,9 @@ export function quoteOf(items: { productId: number; quantity: number; color?: st
       unitPriceCents: product.priceCents,
       quantity: item.quantity,
       lineTotalCents: product.priceCents * item.quantity,
-      stock: product.stock,
+      // There is always enough for the cart being quoted (the candles of the sample cart are the
+      // sold out product of the shop window): a test about stock answers with a quote of its own.
+      stock: Math.max(product.stock, item.quantity),
     };
   });
   const subtotalCents = lines.reduce((sum, line) => sum + line.lineTotalCents, 0);

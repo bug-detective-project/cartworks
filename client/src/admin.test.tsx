@@ -22,6 +22,18 @@ describe('the store admin: orders', () => {
     ]);
   });
 
+  it('keeps the table a table for a screen reader, also where it is drawn as cards', async () => {
+    await open('/admin/orders');
+    await waitFor(() => expect(rows('Orders')).toHaveLength(2));
+    const table = screen.getByRole('table', { name: 'Orders' });
+    // The roles are written out: a phone draws rows and cells as blocks, and a browser then stops treating them as a table.
+    expect(table).toHaveAttribute('role', 'table');
+    expect([...table.querySelectorAll('thead, tbody')].every((group) => group.getAttribute('role') === 'rowgroup')).toBe(true);
+    expect([...table.querySelectorAll('tr')].every((row) => row.getAttribute('role') === 'row')).toBe(true);
+    expect([...table.querySelectorAll('th')].every((heading) => heading.getAttribute('role') === 'columnheader')).toBe(true);
+    expect([...table.querySelectorAll('td')].every((cell) => cell.getAttribute('role') === 'cell')).toBe(true);
+  });
+
   it('lists the orders with customer, payment and total', async () => {
     await open('/admin/orders');
     await waitFor(() => expect(rows('Orders')).toHaveLength(2));

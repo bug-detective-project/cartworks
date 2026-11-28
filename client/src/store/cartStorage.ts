@@ -1,22 +1,25 @@
 import type { Store } from '@reduxjs/toolkit';
-import { EMPTY_CART, replaced } from './cartSlice.ts';
+import { EMPTY_CART, MAX_QUANTITY, replaced } from './cartSlice.ts';
 import type { CartItem, CartState } from './cartSlice.ts';
 
 /** Where the cart is kept in the browser. The version is part of the key: a new shape gets a new key. */
 export const CART_KEY = 'cartworks.cart.v1';
+
+/** A whole number the shop itself could have written: a stored 0, 2.5 or a billion was not. */
+const whole = (value: unknown, lowest: number, highest: number): boolean => typeof value === 'number' && Number.isInteger(value) && value >= lowest && value <= highest;
 
 const isItem = (value: unknown): value is CartItem => {
   const item = value as Partial<CartItem> | null;
   return (
     typeof item === 'object'
     && item !== null
-    && typeof item.productId === 'number'
+    && whole(item.productId, 1, Number.MAX_SAFE_INTEGER)
     && typeof item.slug === 'string'
     && typeof item.name === 'string'
     && typeof item.image === 'string'
     && (item.color === null || typeof item.color === 'string')
-    && typeof item.unitPriceCents === 'number'
-    && typeof item.quantity === 'number'
+    && whole(item.unitPriceCents, 0, Number.MAX_SAFE_INTEGER)
+    && whole(item.quantity, 1, MAX_QUANTITY)
   );
 };
 

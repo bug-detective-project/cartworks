@@ -6,6 +6,7 @@ import { CouponField } from '../components/CouponField.tsx';
 import { cx } from '../components/cx.ts';
 import { Icon } from '../components/Icon.tsx';
 import { OrderSummary } from '../components/OrderSummary.tsx';
+import { Pill } from '../components/Pill.tsx';
 import { QuantityStepper } from '../components/QuantityStepper.tsx';
 import ui from '../components/ui.module.css';
 import { formatMoney, plural } from '../format.ts';
@@ -21,7 +22,7 @@ export function CartPage() {
   const dispatch = useAppDispatch();
   const items = useAppSelector(selectCartItems);
   const count = useAppSelector(selectCartCount);
-  const { quote, error } = useQuote();
+  const { quote, error, gone } = useQuote();
   const [removing, setRemoving] = useState<CartItem | null>(null);
 
   if (items.length === 0) {
@@ -37,6 +38,14 @@ export function CartPage() {
   }
 
   const goods = quote ? quote.subtotalCents - quote.discountCents : 0;
+  /** What is left of a line's product, when the cart asks for more than that. The same product in two colors is one stock. */
+  const short = (item: CartItem): number | undefined => {
+    const stock = quote?.lines.find((line) => line.productId === item.productId)?.stock;
+    const wanted = items.filter((other) => other.productId === item.productId).reduce((sum, other) => sum + other.quantity, 0);
+    return stock !== undefined && wanted > stock ? stock : undefined;
+  };
+  // The checkout waits while the cart cannot be bought as it is: the server would refuse the order.
+  const held = gone.length > 0 || items.some((item) => short(item) !== undefined);
   return (
     <>
       <div className={ui.pageTitle}>
@@ -73,6 +82,8 @@ export function CartPage() {
                     <Link to={`/products/${item.slug}`}>{item.name}</Link>
                   </h2>
                   <div className={cx(ui.muted, ui.small)}>{`${item.color ? `${item.color} · ` : ''}${formatMoney(item.unitPriceCents)} each`}</div>
+                  {gone.includes(item) && <Pill tone="danger">No longer for sale</Pill>}
+                  {short(item) !== undefined && <Pill tone="warn">{short(item) === 0 ? 'Sold out: remove it to continue' : `Only ${short(item)} left: lower the quantity`}</Pill>}
                   <div className={styles.controls}>
                     <QuantityStepper
                       small
@@ -104,10 +115,19 @@ export function CartPage() {
               </span>
             </div>
           )}
-          <Link className={cx(ui.btn, ui.primary, ui.lg, ui.block)} to="/checkout">
-            <Icon name="lock" />
-            Checkout
-          </Link>
+          {held
+            ? (
+                <button type="button" className={cx(ui.btn, ui.primary, ui.lg, ui.block)} disabled>
+                  <Icon name="lock" />
+                  Checkout
+                </button>
+              )
+            : (
+                <Link className={cx(ui.btn, ui.primary, ui.lg, ui.block)} to="/checkout">
+                  <Icon name="lock" />
+                  Checkout
+                </Link>
+              )}
         </aside>
       </div>
 

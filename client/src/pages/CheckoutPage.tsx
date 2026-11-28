@@ -43,11 +43,7 @@ export function CheckoutPage() {
   const saved = useResource('addresses', listAddresses).data;
   const [draft] = useState(() => loadDraft(user.id));
   const [problem, setProblem] = useState<{ message: string; cart?: boolean }>();
-  /** The saved address picked in the list; undefined until the customer picks one. */
-  const [picked, setPicked] = useState<number | ''>();
   const preferred = saved?.find((address) => address.isDefault) ?? saved?.[0];
-  // Before the customer picks, the list shows the address the form was filled from.
-  const chosen = picked ?? (draft ? '' : (preferred?.id ?? ''));
 
   const { register, handleSubmit, setError, setValue, reset, control, formState } = useForm<ShippingValues>({
     resolver: zodResolver(shippingSchema),
@@ -55,6 +51,8 @@ export function CheckoutPage() {
   });
   const typed = useWatch({ control });
   const plan = typed.paymentPlan;
+  // The list says what the fields hold: a saved address while they are exactly that address, "A new address" otherwise.
+  const chosen = saved?.find((address) => Object.entries(fromAddress(address)).every(([field, value]) => (typed[field as keyof ShippingValues] ?? '') === value))?.id ?? '';
 
   // The default address fills the form once, unless something was already typed in this visit.
   useEffect(() => {
@@ -70,12 +68,11 @@ export function CheckoutPage() {
   }, [typed, user.id]);
 
   const chooseSaved = (id: number | '') => {
-    setPicked(id);
     const address = saved?.find((candidate) => candidate.id === id);
-    if (address) {
-      for (const [field, value] of Object.entries(fromAddress(address))) {
-        setValue(field as keyof ShippingValues, value, { shouldDirty: true, shouldValidate: formState.isSubmitted });
-      }
+    // "A new address" starts from empty fields (the state stays: most orders go to the same one).
+    const values = address ? fromAddress(address) : { street: '', unit: '', city: '', zip: '' };
+    for (const [field, value] of Object.entries(values)) {
+      setValue(field as keyof ShippingValues, value, { shouldDirty: true, shouldValidate: address !== undefined && formState.isSubmitted });
     }
   };
 

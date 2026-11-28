@@ -37,6 +37,7 @@ export function Header() {
   const menuOpen = menuAt === location.key;
   const drawerOpen = drawerAt === location.key;
   const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!menuOpen) {
@@ -48,8 +49,19 @@ export function Header() {
         menuButtonRef.current?.focus();
       }
     };
+    // A click anywhere but the menu and its button closes it.
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node;
+      if (!menuRef.current?.contains(target) && !menuButtonRef.current?.contains(target)) {
+        setMenuAt(null);
+      }
+    };
     document.addEventListener('keydown', onKeyDown);
-    return () => document.removeEventListener('keydown', onKeyDown);
+    document.addEventListener('pointerdown', onPointerDown);
+    return () => {
+      document.removeEventListener('keydown', onKeyDown);
+      document.removeEventListener('pointerdown', onPointerDown);
+    };
   }, [menuOpen]);
 
   const onShop = location.pathname === '/';
@@ -119,7 +131,7 @@ export function Header() {
           </div>
         </div>
         {menuOpen && (
-          <nav id="mobile-menu" className={styles.mobileMenu} aria-label="Menu">
+          <nav ref={menuRef} id="mobile-menu" className={styles.mobileMenu} aria-label="Menu">
             <Search onSearch={search} />
             {links.map((link) => (
               <Link key={link.to} to={link.to}>
