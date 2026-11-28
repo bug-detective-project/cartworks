@@ -15,10 +15,10 @@ permissions:
 
 jobs:
   app:
-    uses: bug-detective-project/catalog/.github/workflows/app.yml@1748ec26123ef389ad9509aff4578e9b64e52ca2 # v1.9.0
+    uses: bug-detective-project/catalog/.github/workflows/app.yml@87c15ddfedff4ab727168b7d2148e4dfb42be28b # v1.10.0
     with:
       services-file: services.json
-      catalog-ref: 580db601c171b577bd2000dfcd3f5ec874ae95ba
+      catalog-ref: 87c15ddfedff4ab727168b7d2148e4dfb42be28b
   audit:
     runs-on: ubuntu-latest
     continue-on-error: true
