@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "O servidor guarda a avaliação exatamente como foi escrita e a devolve do mesmo jeito: o texto está certo na API. Olhe onde a página do produto coloca esse texto na tela: a parte `Reviews` de `client/src/pages/ProductPage.tsx`.",
+    "O corpo da avaliação passa por `withBold`, que troca `**x**` por `<b>x</b>`, e o resultado é entregue ao React como HTML, com `dangerouslySetInnerHTML`. Essa prop diz ao React para não proteger o conteúdo: qualquer tag que o cliente digitou vira elemento de verdade, com os seus manipuladores de evento. O aviso do lint sobre isso foi desligado logo acima da linha.",
+    "Não monte HTML. Divida o texto nas partes em negrito e entregue os pedaços ao React: strings simples para o texto, e elementos `<b>{texto}</b>` para o que estava entre os asteriscos. `body.split(/(\\*\\*[^*]+\\*\\*)/)` mantém as partes em negrito na lista. O React escreve strings como texto, nunca como marcação, então nenhuma tag digitada pelo cliente vira elemento."
+  ]
+}

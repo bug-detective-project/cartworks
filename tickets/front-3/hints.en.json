@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "The server stores a review exactly as it was written and returns it the same way: the text is fine in the API. Look at where the product page puts that text on the screen: the `Reviews` part of `client/src/pages/ProductPage.tsx`.",
+    "The body of a review goes through `withBold`, which swaps `**x**` for `<b>x</b>`, and the result is given to React as HTML with `dangerouslySetInnerHTML`. That prop tells React not to protect the content: whatever tags the customer typed become real elements, with their event handlers. The lint warning about it was switched off right above the line.",
+    "Do not build HTML at all. Split the text at the bold parts and give React the pieces: plain strings for the text, and `<b>{text}</b>` elements for what was between the asterisks. `body.split(/(\\*\\*[^*]+\\*\\*)/)` keeps the bold parts in the list. React writes strings as text, never as markup, so no tag a customer types can become an element."
+  ]
+}
