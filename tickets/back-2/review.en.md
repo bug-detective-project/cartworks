@@ -6,7 +6,7 @@ Each payment looked right on its own, and the four together were not the order. 
 
 - Money in this app is whole cents, so a total often does not divide by four.
 - The code divided and rounded each payment by itself. Rounding is a local decision; "the parts add up to the whole" is a global one, and nothing in the code stated it.
-- Depending on the fraction, the result was a cent short (.25), right by luck (.50 rounds up to a pair that happens to compensate only sometimes) or a cent over (.75). The bug looked random, which is why it lasted.
+- Depending on the fraction, the four payments were a cent short (a quarter of a cent rounded down four times), two cents over (half a cent rounded up four times) or a cent over (three quarters rounded up). The bug looked random, which is why it lasted.
 
 ## Why the reference fix is right
 

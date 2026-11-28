@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "A lista de pedidos de um cliente está certa e a página de um pedido não, então compare as duas rotas em `server/src/routes/orders.ts`: `GET /orders` e `GET /orders/:id`. O que cada uma usa para decidir quais pedidos ler?",
+    "A `GET /orders` pede os pedidos de `currentUser(res).id`. A `GET /orders/:id` carrega o pedido pelo número do endereço e o devolve. A rota está atrás do `requireUser`, então sabe **quem** está pedindo; ela nunca confere se o pedido **pertence** a essa pessoa.",
+    "Depois de carregar o pedido, compare o `userId` dele com a conta da requisição, e deixe a equipe da loja passar: `if (!order || (order.userId !== user.id && user.role === 'customer')) throw new NotFoundError('Order not found')`. Use o mesmo 404 para 'não é seu' e 'não existe': um 403 contaria ao visitante que aquele número é um pedido de verdade."
+  ]
+}

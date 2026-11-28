@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "The list of a customer's orders is right and the page of one order is not, so compare the two routes in `server/src/routes/orders.ts`: `GET /orders` and `GET /orders/:id`. What does each one use to decide which orders to read?",
+    "`GET /orders` asks for the orders of `currentUser(res).id`. `GET /orders/:id` loads the order by the number in the address and returns it. The route is behind `requireUser`, so it knows **who** is asking; it never checks whether the order **belongs** to them.",
+    "After loading the order, compare its `userId` with the account of the request, and let the shop's team through: `if (!order || (order.userId !== user.id && user.role === 'customer')) throw new NotFoundError('Order not found')`. Use the same 404 for 'not yours' and 'does not exist': a 403 would tell the visitor that the number is a real order."
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "The profile page sends name, e-mail and phone to `PATCH /api/me`. The visitor of the ticket sent one more field, and the server kept it. Read that route in `server/src/routes/me.ts`: follow what happens to the body of the request, from the first line to `users.save`.",
+    "The route cleans `name`, `email` and `phone` when they come, and then does `Object.assign(user, changes)`: **everything** in the body is copied onto the account before it is saved. The request validation lets unknown fields pass (`server/src/contract.ts`), so `role`, `id` or `passwordHash` arrive at that line like any other.",
+    "Take from the body only what a customer may change, by name: `const { name, email, phone } = req.body`, and assign each one to the account yourself after its check (`user.name = trimmed`, and so on). Whatever else the body holds is never read, so it can never be saved. Do not try to list what is forbidden (`delete body.role`): the next sensitive column added to the account would be open again."
+  ]
+}

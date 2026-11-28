@@ -6,7 +6,7 @@ Cada parcela parecia certa sozinha, e as quatro juntas não davam o pedido. Aqui
 
 - Dinheiro neste app é sempre centavos inteiros, então muitas vezes o total não divide por quatro.
 - O código dividia e arredondava cada parcela por conta própria. Arredondar é uma decisão local; "as partes somam o todo" é uma decisão global, e nada no código dizia isso.
-- Dependendo da fração, o resultado ficava um centavo a menos (,25), certo por sorte ou um centavo a mais (,75). O bug parecia aleatório, e por isso durou.
+- Dependendo da fração, as quatro parcelas ficavam um centavo a menos (um quarto de centavo arredondado para baixo quatro vezes), dois centavos a mais (meio centavo arredondado para cima quatro vezes) ou um centavo a mais (três quartos arredondados para cima). O bug parecia aleatório, e por isso durou.
 
 ## Por que o conserto de referência está certo
 

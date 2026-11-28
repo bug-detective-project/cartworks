@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "A página do perfil envia nome, e-mail e telefone para `PATCH /api/me`. O visitante do ticket enviou um campo a mais, e o servidor o guardou. Leia essa rota em `server/src/routes/me.ts`: siga o que acontece com o corpo da requisição, da primeira linha até o `users.save`.",
+    "A rota limpa `name`, `email` e `phone` quando eles vêm, e depois faz `Object.assign(user, changes)`: **tudo** o que está no corpo é copiado para a conta antes de salvar. A validação da requisição deixa campos desconhecidos passarem (`server/src/contract.ts`), então `role`, `id` ou `passwordHash` chegam àquela linha como qualquer outro.",
+    "Pegue do corpo só o que o cliente pode mudar, pelo nome: `const { name, email, phone } = req.body`, e atribua cada um à conta você mesmo, depois da conferência dele (`user.name = trimmed`, e assim por diante). O que mais houver no corpo nunca é lido, então nunca pode ser salvo. Não tente listar o que é proibido (`delete body.role`): a próxima coluna sensível acrescentada à conta ficaria aberta de novo."
+  ]
+}
