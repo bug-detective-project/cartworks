@@ -7,7 +7,9 @@ import { toCartLines } from '../api/cart.ts';
 import { ApiError } from '../api/http.ts';
 import { createOrder } from '../api/orders.ts';
 import type { Address } from '../api/types.ts';
+import { forgetDraft, loadDraft, saveDraft } from '../checkoutDraft.ts';
 import { AddressFields } from '../components/AddressFields.tsx';
+import { CartNotices } from '../components/CartNotices.tsx';
 import { CouponField } from '../components/CouponField.tsx';
 import { cx } from '../components/cx.ts';
 import { Icon } from '../components/Icon.tsx';
@@ -27,18 +29,7 @@ import { selectCartItems, selectCouponCode } from '../store/selectors.ts';
 import { signedOut } from '../store/sessionSlice.ts';
 import styles from './CheckoutPage.module.css';
 
-/** What is typed at the checkout is kept for the visit: a sign-in in the middle of it loses nothing. */
-const DRAFT_KEY = 'cartworks.checkout.v1';
 const FIELDS = ['name', 'street', 'unit', 'city', 'state', 'zip'] as const;
-
-function loadDraft(): Partial<ShippingValues> | undefined {
-  try {
-    const draft = JSON.parse(sessionStorage.getItem(DRAFT_KEY) ?? 'null') as Partial<ShippingValues> | null;
-    return draft && typeof draft === 'object' ? draft : undefined;
-  } catch {
-    return undefined;
-  }
-}
 
 const fromAddress = (address: Address) => ({ street: address.street, unit: address.unit ?? '', city: address.city, state: address.state, zip: address.zip });
 
@@ -48,9 +39,9 @@ export function CheckoutPage() {
   const user = useAppSelector((state) => state.session.user)!;
   const items = useAppSelector(selectCartItems);
   const couponCode = useAppSelector(selectCouponCode);
-  const { quote, error: quoteError } = useQuote();
+  const { quote, error: quoteError, reload: quoteAgain } = useQuote();
   const saved = useResource('addresses', listAddresses).data;
-  const [draft] = useState(loadDraft);
+  const [draft] = useState(() => loadDraft(user.id));
   const [problem, setProblem] = useState<{ message: string; cart?: boolean }>();
   /** The saved address picked in the list; undefined until the customer picks one. */
   const [picked, setPicked] = useState<number | ''>();
@@ -75,8 +66,8 @@ export function CheckoutPage() {
   }, [saved]);
 
   useEffect(() => {
-    sessionStorage.setItem(DRAFT_KEY, JSON.stringify(typed));
-  }, [typed]);
+    saveDraft(user.id, typed);
+  }, [typed, user.id]);
 
   const chooseSaved = (id: number | '') => {
     setPicked(id);
@@ -103,8 +94,9 @@ export function CheckoutPage() {
   const submit = handleSubmit(async ({ paymentPlan, unit, ...address }) => {
     setProblem(undefined);
     try {
-      const order = await createOrder({ items: toCartLines(items), couponCode, paymentPlan, address: { ...address, unit: unit || null } });
-      sessionStorage.removeItem(DRAFT_KEY);
+      // The total on screen goes with the order: if a price changed meanwhile, the server refuses instead of charging another total.
+      const order = await createOrder({ items: toCartLines(items), couponCode, paymentPlan, address: { ...address, unit: unit || null }, expectedTotalCents: quote?.totalCents });
+      forgetDraft();
       await navigate(`/orders/${order.id}`, { state: { placed: true } });
       dispatch(cleared());
     } catch (error) {
@@ -118,6 +110,10 @@ export function CheckoutPage() {
         dispatch(couponSet(null));
         setProblem({ message: `${error.fields.couponCode} It was removed from your order.` });
         return;
+      }
+      if (error instanceof ApiError && error.status === 409) {
+        // The stock or a price changed: the summary shows the totals of now.
+        quoteAgain();
       }
       const message = applyServerErrors(error, setError, FIELDS);
       if (message) {
@@ -138,6 +134,7 @@ export function CheckoutPage() {
 
       <div className={styles.columns}>
         <form id="checkout" className={ui.stack} onSubmit={(event) => void submit(event)} noValidate>
+          <CartNotices />
           {problem && (
             <div className={cx(ui.notice, ui.danger)} role="alert">
               <Icon name="alert" />

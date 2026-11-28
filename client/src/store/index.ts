@@ -1,8 +1,9 @@
 import { combineReducers, configureStore } from '@reduxjs/toolkit';
 import { cartReducer } from './cartSlice.ts';
+import { noticesReducer } from './noticesSlice.ts';
 import { sessionReducer } from './sessionSlice.ts';
 
-const reducer = combineReducers({ cart: cartReducer, session: sessionReducer });
+const reducer = combineReducers({ cart: cartReducer, session: sessionReducer, notices: noticesReducer });
 
 export type RootState = ReturnType<typeof reducer>;
 

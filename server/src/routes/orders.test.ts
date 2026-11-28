@@ -137,6 +137,22 @@ describe('orders', () => {
     expect(answer.body).toMatchObject({ subtotalCents: 6200, totalCents: 7329 });
   });
 
+  it('refuses the order when its total is no longer the one the customer saw, and stores nothing', async () => {
+    const teapot = await product('cast-iron-teapot');
+    const jordan = await api.as(JORDAN);
+    const before = await counts();
+    await products().update({ id: teapot.id }, { priceCents: 6900 });
+
+    const answer = await place(jordan, { items: [{ productId: teapot.id, quantity: 1 }], expectedTotalCents: 7329 });
+    expectContract('createOrder', answer);
+    expect(answer.status).toBe(409);
+    expect(answer.body).toEqual({ error: 'A price changed since you opened this page. Check the new total and place the order again.' });
+    expect(await counts()).toEqual(before);
+    expect((await product('cast-iron-teapot')).stock).toBe(teapot.stock);
+    // With the total of today, it goes through.
+    expect((await place(jordan, { items: [{ productId: teapot.id, quantity: 1 }], expectedTotalCents: 8078 })).status).toBe(201);
+  });
+
   it('refuses WELCOME10 for a customer who used it, and stores nothing', async () => {
     const before = await counts();
     const answer = await place(await api.as(MAYA), { couponCode: 'WELCOME10', items: [{ productId: await idOf('cast-iron-teapot'), quantity: 1 }] });

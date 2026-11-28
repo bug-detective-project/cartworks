@@ -124,6 +124,47 @@ describe('returns', () => {
     expect((await ask(api, order.id, [{ orderItemId: cups.id, quantity: 1 }])).status).toBe(401);
   });
 
+  it('never promises back more than was paid for the goods, when the units go back one request at a time', async () => {
+    // Two French presses at 39.50: 7900 of goods and 553 of tax. One alone is 3950 + 277 (the half cent rounds up).
+    const jordan = await api.as('jordan.blake@example.com');
+    const press = await api.dataSource().getRepository(Product).findOneByOrFail({ slug: 'french-press-34-oz' });
+    const placed = await jordan.post<OrderBody & { subtotalCents: number; taxCents: number }>('/api/orders', {
+      items: [{ productId: press.id, quantity: 2 }],
+      paymentPlan: 'full',
+      address: { name: 'Jordan Blake', street: '502 Merrimon Ave', city: 'Asheville', state: 'NC', zip: '28801' },
+    });
+    expect(placed.body).toMatchObject({ subtotalCents: 7900, taxCents: 553 });
+    await api.dataSource().getRepository(Order).update({ id: placed.body.id }, { status: 'delivered', deliveredOn: '2026-11-25' });
+    const line = placed.body.items[0]!;
+
+    const first = await ask(jordan, placed.body.id, [{ orderItemId: line.id, quantity: 1 }]);
+    const second = await ask(jordan, placed.body.id, [{ orderItemId: line.id, quantity: 1 }]);
+    expect(first.body.refundCents).toBe(4227);
+    expect(second.body.refundCents).toBe(4226);
+    expect(first.body.refundCents + second.body.refundCents).toBe(7900 + 553);
+  });
+
+  it('holds the same units for one request only, when two arrive together', async () => {
+    const maya = await api.as(MAYA);
+    const otherTab = await api.as(MAYA);
+    const { order, cups } = await deliveredCups(maya, 3);
+    // The order is held for a moment, so both requests are in flight before either can write:
+    // whoever checks what is left without waiting for the order would let both through.
+    const holder = api.dataSource().createQueryRunner();
+    await holder.startTransaction();
+    await holder.query('select id from orders where id = $1 for update', [order.id]);
+    const both = Promise.all([
+      ask(maya, order.id, [{ orderItemId: cups.id, quantity: 2 }]),
+      ask(otherTab, order.id, [{ orderItemId: cups.id, quantity: 2 }]),
+    ]);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    await holder.commitTransaction();
+    await holder.release();
+
+    expect((await both).map((answer) => answer.status).sort()).toEqual([201, 409]);
+    expect(await api.dataSource().getRepository(ReturnRequest).countBy({ orderId: order.id })).toBe(1);
+  });
+
   it('approving gives the stock back, shows it in the shop and marks the request', async () => {
     const maya = await api.as(MAYA);
     const staff = await api.as(STAFF);

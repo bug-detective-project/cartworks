@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { decideReturn, getSummary, listAllOrders, updateOrderStatus } from '../../api/admin.ts';
 import { ApiError } from '../../api/http.ts';
 import type { Order, OrderStatus } from '../../api/types.ts';
+import { ConfirmDialog } from '../../components/ConfirmDialog.tsx';
 import { DataTable } from '../../components/DataTable.tsx';
 import type { Column } from '../../components/DataTable.tsx';
 import { cx } from '../../components/cx.ts';
@@ -33,15 +34,21 @@ export function OrdersTab() {
   const summary = useResource('admin:summary', getSummary, { keepPrevious: true });
   const orders = useResource('admin:orders', listAllOrders, { keepPrevious: true });
   const [problem, setProblem] = useState<string>();
+  /** A change on its way to the server: nothing else is decided until it answers. */
+  const [busy, setBusy] = useState(false);
+  /** The order the team asked to cancel, until they confirm. */
+  const [canceling, setCanceling] = useState<Order | null>(null);
 
   /** Runs a change and reads everything again, so the numbers of the day follow it. */
   const change = async (run: () => Promise<unknown>) => {
     setProblem(undefined);
+    setBusy(true);
     try {
       await run();
     } catch (error) {
       setProblem(error instanceof ApiError ? error.message : 'The change could not be saved. Try again.');
     }
+    setBusy(false);
     orders.reload();
     summary.reload();
   };
@@ -64,10 +71,10 @@ export function OrdersTab() {
                 <>
                   <span className={cx(ui.muted, ui.small)}>{`Refund of ${formatMoney(pending.refundCents)} · ${pending.reason}`}</span>
                   <span className={ui.row} style={{ gap: 6 }}>
-                    <button type="button" className={cx(ui.btn, ui.sm, ui.primary)} onClick={() => void change(() => decideReturn(pending.id, 'approve'))}>
+                    <button type="button" className={cx(ui.btn, ui.sm, ui.primary)} disabled={busy} onClick={() => void change(() => decideReturn(pending.id, 'approve'))}>
                       Approve return
                     </button>
-                    <button type="button" className={cx(ui.btn, ui.sm)} onClick={() => void change(() => decideReturn(pending.id, 'refuse'))}>
+                    <button type="button" className={cx(ui.btn, ui.sm)} disabled={busy} onClick={() => void change(() => decideReturn(pending.id, 'refuse'))}>
                       Refuse return
                     </button>
                   </span>
@@ -77,9 +84,23 @@ export function OrdersTab() {
           );
         }
         return (
-          <select aria-label={`Status of ${order.number}`} value={order.status} onChange={(event) => void change(() => updateOrderStatus(order.id, event.target.value as OrderStatus))}>
+          <select
+            aria-label={`Status of ${order.number}`}
+            value={order.status}
+            disabled={busy}
+            onChange={(event) => {
+              const status = event.target.value as OrderStatus;
+              // Canceling cannot be undone: the team confirms it first.
+              if (status === 'canceled') {
+                setCanceling(order);
+              } else {
+                void change(() => updateOrderStatus(order.id, status));
+              }
+            }}
+          >
             {STATUSES.map(([value, text]) => (
-              <option key={value} value={value}>
+              // What was delivered is with the customer: it comes back through a return, not by canceling.
+              <option key={value} value={value} disabled={value === 'canceled' && order.deliveredOn !== null}>
                 {text}
               </option>
             ))}
@@ -136,6 +157,21 @@ export function OrdersTab() {
       )}
       {orders.error && <p role="alert">The orders could not be loaded.</p>}
       {orders.data && <DataTable label="Orders" columns={columns} rows={orders.data} rowKey={(order) => order.id} />}
+      {canceling && (
+        <ConfirmDialog
+          title={`Cancel order ${canceling.number}?`}
+          confirmLabel="Cancel order"
+          cancelLabel="Keep order"
+          danger
+          onCancel={() => setCanceling(null)}
+          onConfirm={() => {
+            setCanceling(null);
+            void change(() => updateOrderStatus(canceling.id, 'canceled'));
+          }}
+        >
+          {`${canceling.customer.name}'s order goes back to the shelf: its items return to the stock. A canceled order cannot be reopened.`}
+        </ConfirmDialog>
+      )}
     </>
   );
 }

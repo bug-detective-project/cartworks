@@ -124,6 +124,33 @@ describe('the store admin', () => {
     expect((await products.findOneByOrFail({ slug: 'pour-over-kettle' })).stock).toBe(before + 1);
   });
 
+  it('a delivered order is not canceled: the goods are with the customer, and the stock stays as it is', async () => {
+    const staff = await api.as(STAFF);
+    const products = api.dataSource().getRepository(Product);
+    const elena = (await staff.get<{ id: number; customer: { name: string } }[]>('/api/admin/orders')).body.find((order) => order.customer.name === 'Elena Ruiz')!;
+    await staff.patch(`/api/admin/orders/${elena.id}`, { status: 'delivered' });
+    const before = (await products.findOneByOrFail({ slug: 'pour-over-kettle' })).stock;
+
+    const canceled = await staff.patch(`/api/admin/orders/${elena.id}`, { status: 'canceled' });
+    expectContract('adminUpdateOrder', canceled);
+    expect(canceled.status).toBe(409);
+    expect(canceled.body).toEqual({ error: 'A delivered order cannot be canceled' });
+    // Not through another status either.
+    await staff.patch(`/api/admin/orders/${elena.id}`, { status: 'shipped' });
+    expect((await staff.patch(`/api/admin/orders/${elena.id}`, { status: 'canceled' })).status).toBe(409);
+    expect((await products.findOneByOrFail({ slug: 'pour-over-kettle' })).stock).toBe(before);
+  });
+
+  it('keeps the day an order was first delivered: marking it again does not restart the 30 days of a return', async () => {
+    const staff = await api.as(STAFF);
+    const delivered = (await staff.get<{ id: number; status: string; deliveredOn: string | null }[]>('/api/admin/orders')).body.find(
+      (order) => order.status === 'delivered' && order.deliveredOn !== null && order.deliveredOn !== '2026-11-27',
+    )!;
+    await staff.patch(`/api/admin/orders/${delivered.id}`, { status: 'shipped' });
+    const again = await staff.patch(`/api/admin/orders/${delivered.id}`, { status: 'delivered' });
+    expect(again.body).toMatchObject({ status: 'delivered', deliveredOn: delivered.deliveredOn });
+  });
+
   it('a new price shows in the shop at once, although the shop had it cached', async () => {
     const staff = await api.as(STAFF);
     const teapot = (await api.get<{ id: number; priceCents: number }>('/api/products/cast-iron-teapot')).body;

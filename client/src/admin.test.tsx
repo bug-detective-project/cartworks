@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { AdminProduct, Coupon, Order, User } from './api/types.ts';
-import { ADMIN_PRODUCTS, ADMIN_ROUTES, COUPON_LIST, DANIEL, ORDER, PEOPLE, PRIYA, RETURN_ORDER, refusal } from './test/mockApi.ts';
+import { ADMIN_PRODUCTS, ADMIN_ROUTES, COUPON_LIST, DANIEL, DELIVERED, ORDER, PEOPLE, PRIYA, RETURN_ORDER, refusal } from './test/mockApi.ts';
 import type { MockRequest } from './test/mockApi.ts';
 import { renderApp } from './test/renderApp.tsx';
 
@@ -59,6 +59,43 @@ describe('the store admin: orders', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('A canceled order cannot be reopened');
   });
 
+  it('asks before canceling an order, and cancels only after the answer', async () => {
+    const { user, api } = await open('/admin/orders', { 'PATCH /api/admin/orders/10': () => ({ ...ORDER, status: 'canceled' }) });
+    await user.selectOptions(await screen.findByRole('combobox', { name: 'Status of AF-10010' }), 'Canceled');
+    const dialog = within(await screen.findByRole('alertdialog', { name: 'Cancel order AF-10010?' }));
+    expect(dialog.getByText(/cannot be reopened/)).toBeInTheDocument();
+    expect(api.sent('PATCH /api/admin/orders/10')).toHaveLength(0);
+    await user.click(dialog.getByRole('button', { name: 'Keep order' }));
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+    expect(api.sent('PATCH /api/admin/orders/10')).toHaveLength(0);
+    expect(screen.getByRole('combobox', { name: 'Status of AF-10010' })).toHaveValue('processing');
+
+    await user.selectOptions(screen.getByRole('combobox', { name: 'Status of AF-10010' }), 'Canceled');
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: 'Cancel order' }));
+    await waitFor(() => expect(api.sent('PATCH /api/admin/orders/10')[0]?.body).toEqual({ status: 'canceled' }));
+  });
+
+  it('does not offer to cancel an order that was delivered', async () => {
+    await open('/admin/orders', { 'GET /api/admin/orders': () => [DELIVERED] });
+    const status = await screen.findByRole('combobox', { name: 'Status of AF-10011' });
+    expect(within(status).getByRole('option', { name: 'Canceled' })).toBeDisabled();
+    expect(within(status).getByRole('option', { name: 'Shipped' })).toBeEnabled();
+  });
+
+  it('does not take a second decision while the first is on its way', async () => {
+    let release = () => {};
+    const { user, api } = await open('/admin/orders', {
+      'PATCH /api/admin/returns/2': () => new Promise((resolve) => (release = () => resolve({ ...RETURN_ORDER.returns[0]!, status: 'approved', decidedOn: '2026-11-27' }))),
+    });
+    await waitFor(() => expect(rows('Orders')).toHaveLength(2));
+    const row = within(rows('Orders')[1]!);
+    await user.click(row.getByRole('button', { name: 'Approve return' }));
+    expect(row.getByRole('button', { name: 'Approve return' })).toBeDisabled();
+    expect(row.getByRole('button', { name: 'Refuse return' })).toBeDisabled();
+    release();
+    await waitFor(() => expect(api.sent('PATCH /api/admin/returns/2')).toHaveLength(1));
+  });
+
   it('approves a return request', async () => {
     let order: Order = RETURN_ORDER;
     const { user, api } = await open('/admin/orders', {
@@ -103,8 +140,32 @@ describe('the store admin: products', () => {
     await user.click(dialog.getByRole('button', { name: 'Save product' }));
 
     await waitFor(() => expect(rows('Products')[0]).toHaveTextContent('$119.00'));
-    expect(api.sent('PATCH /api/admin/products/1')[0]!.body).toMatchObject({ name: 'Enameled Dutch Oven, 5.5 qt', priceCents: 11900, stock: 24, active: true });
+    // Only what changed is sent: the stock on screen may be older than the shop's, and saving a price must not put it back.
+    expect(api.sent('PATCH /api/admin/products/1')[0]!.body).toEqual({ priceCents: 11900 });
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+
+  it('shows a refusal about something the form has no field for', async () => {
+    const { user } = await open('/admin/products', {
+      'PATCH /api/admin/products/1': () => refusal(422, 'Check the highlighted fields', { compareAtCents: 'The price before the sale must be above the price' }),
+    });
+    await waitFor(() => expect(rows('Products')).toHaveLength(6));
+    await user.click(within(rows('Products')[0]!).getByRole('button', { name: 'Edit Enameled Dutch Oven, 5.5 qt' }));
+    const dialog = within(screen.getByRole('dialog', { name: 'Edit product' }));
+    await user.clear(dialog.getByRole('textbox', { name: 'Price' }));
+    await user.type(dialog.getByRole('textbox', { name: 'Price' }), '500');
+    await user.click(dialog.getByRole('button', { name: 'Save product' }));
+    expect(await dialog.findByRole('alert')).toHaveTextContent('The price before the sale must be above the price');
+    expect(dialog.getByRole('button', { name: 'Save product' })).toBeEnabled();
+  });
+
+  it('closes without sending when nothing was changed', async () => {
+    const { user, api } = await open('/admin/products');
+    await waitFor(() => expect(rows('Products')).toHaveLength(6));
+    await user.click(within(rows('Products')[0]!).getByRole('button', { name: 'Edit Enameled Dutch Oven, 5.5 qt' }));
+    await user.click(within(screen.getByRole('dialog', { name: 'Edit product' })).getByRole('button', { name: 'Save product' }));
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    expect(api.sent('PATCH /api/admin/products/1')).toHaveLength(0);
   });
 
   it('refuses a price that is not an amount, before sending', async () => {

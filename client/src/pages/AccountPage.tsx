@@ -5,6 +5,7 @@ import { useNavigate } from 'react-router';
 import { changePassword, createAddress, deleteAddress, listAddresses, updateAddress, updateMe } from '../api/account.ts';
 import { signOut } from '../api/auth.ts';
 import type { Address } from '../api/types.ts';
+import { forgetDraft } from '../checkoutDraft.ts';
 import { AccountNav } from '../components/AccountNav.tsx';
 import nav from '../components/AccountNav.module.css';
 import { AddressFields } from '../components/AddressFields.tsx';
@@ -283,6 +284,8 @@ export function AccountPage() {
   const leave = async () => {
     // The session ends on the server; forgetting it only here would leave the cookie working.
     await signOut().catch(() => undefined);
+    // What was typed at the checkout belongs to this account.
+    forgetDraft();
     leavingRef.current = true;
     await navigate('/');
   };

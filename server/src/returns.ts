@@ -16,6 +16,23 @@ export function refundCents(item: { unitPriceCents: number; quantity: number; di
   return net + taxCents(net);
 }
 
+/**
+ * What one request gives back: the refund of each of its lines, and never more than what is left of
+ * what the customer paid for the goods (their price, less the coupon, plus the tax; shipping is not
+ * given back). Each line rounds its own tax, so without this limit the units of an order sent back
+ * one request at a time could add up to a cent more than the order's.
+ */
+export function requestRefundCents(
+  order: { subtotalCents: number; discountCents: number; taxCents: number },
+  lines: readonly { item: { unitPriceCents: number; quantity: number; discountCents: number }; returned: number }[],
+  /** What the pending and approved requests of the order already give back. */
+  alreadyPromisedCents: number,
+): number {
+  const left = order.subtotalCents - order.discountCents + order.taxCents - alreadyPromisedCents;
+  const asked = lines.reduce((sum, line) => sum + refundCents(line.item, line.returned), 0);
+  return Math.max(0, Math.min(asked, left));
+}
+
 /** Why a return cannot be asked for; undefined when it can. */
 export function returnProblem(
   order: { status: string; deliveredOn: string | null },

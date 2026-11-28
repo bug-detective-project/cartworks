@@ -76,7 +76,11 @@ code (`priceCents`).
 - **The cart lives in the browser** (Redux Toolkit, `client/src/store/`), is saved in
   `localStorage` and follows the other tabs of the shop (`cartStorage.ts`). It holds what the shop
   showed when a product was added; the server never trusts it. Checking a coupon, quoting a cart
-  and placing an order all price the cart again from the database (`server/src/orders.ts`).
+  and placing an order all price the cart again from the database (`server/src/orders.ts`). When
+  the quote differs from the cart (a price the shop changed, a coupon it stopped accepting), the
+  cart follows the server and a notice says what changed (`useQuote`, `CartNotices`). The checkout
+  sends the total it showed, and the server refuses the order (409) if that is not the total
+  anymore.
 - **One rule for coupons.** `applyCoupon` in `server/src/coupons.ts` is asked by the three routes
   that deal with a coupon. In the client, the drawer, the cart page and the checkout all use the
   `useCoupon` hook, and the totals always come from the server's quote (`useQuote`).
@@ -98,9 +102,11 @@ code (`priceCents`).
   the tables exactly as the entities describe them.
 - **Addresses** are read and written by one module, `server/src/addressRepository.ts`, always
   within the customer they belong to.
-- **Returns** are asked by the customer for a delivered order, for 30 days, and decided by the
-  shop's team in the store admin. The refund is the price of what goes back, less the part of the
-  coupon it carried, plus its tax (`server/src/returns.ts`).
+- **Returns** are asked by the customer for a delivered order, for 30 days from its first
+  delivery, and decided by the shop's team in the store admin. The refund is the price of what
+  goes back, less the part of the coupon it carried, plus its tax, and never more than what is left
+  of what was paid for the goods (`server/src/returns.ts`). The order is locked while a request is
+  written, so the same units are never held twice. A delivered order cannot be canceled.
 - **A review is plain text.** The server keeps it exactly as written, and the page gives it to
   React as text; only `**bold**` is read in it (`client/src/reviewText.tsx`).
 - **Forms** use React Hook Form with Zod (`client/src/forms/`). Their fields are named as the

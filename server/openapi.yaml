@@ -125,6 +125,7 @@ paths:
         '204': { description: Removed }
         '401': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
 
   /api/categories:
     get:
@@ -166,6 +167,7 @@ paths:
             content: { application/json: { schema: { $ref: '#/components/schemas/Product' } } },
           }
         '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /api/products/{slug}/reviews:
     parameters:
       - $ref: '#/components/parameters/slug'
@@ -177,6 +179,7 @@ paths:
           description: The reviews
           content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Review' } } } }
         '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
     post:
       operationId: createReview
       summary: Post a review
@@ -247,6 +250,7 @@ paths:
           { description: The order, content: { application/json: { schema: { $ref: '#/components/schemas/Order' } } } }
         '401': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /api/orders/{id}/returns:
     parameters:
       - $ref: '#/components/parameters/id'
@@ -378,6 +382,7 @@ paths:
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /api/admin/coupons:
     get:
       operationId: adminListCoupons
@@ -414,6 +419,7 @@ paths:
         '401': { $ref: '#/components/responses/Error' }
         '403': { $ref: '#/components/responses/Error' }
         '404': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
   /api/admin/users:
     get:
       operationId: adminListUsers
@@ -663,6 +669,9 @@ components:
         couponCode: { type: string, maxLength: 40, nullable: true }
         paymentPlan: { type: string, enum: [full, pay_in_4] }
         address: { $ref: '#/components/schemas/ShippingAddress' }
+        expectedTotalCents:
+          allOf: [{ $ref: '#/components/schemas/Cents' }]
+          description: The total the customer saw. When it is given and is not the total anymore, the order is refused with 409
     OrderItem:
       type: object
       required: [id, productId, name, color, image, unitPriceCents, quantity, discountCents, returnableQuantity]

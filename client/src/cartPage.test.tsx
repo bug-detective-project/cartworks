@@ -1,6 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { CART, MAYA, SHOP_ROUTES } from './test/mockApi.ts';
+import { CART, MAYA, SHOP_ROUTES, quoteOf } from './test/mockApi.ts';
+import type { MockRequest } from './test/mockApi.ts';
 import { renderApp } from './test/renderApp.tsx';
 
 const open = (options: Parameters<typeof renderApp>[1] = {}) => renderApp('/cart', { cart: CART, routes: SHOP_ROUTES, ...options });
@@ -21,6 +22,24 @@ describe('the cart page', () => {
     expect(amountOf('Estimated tax')).toHaveTextContent('$13.37');
     expect(amountOf('Total')).toHaveTextContent('$204.37');
     expect(screen.getByText('Your order ships free. Orders over $75 always do.')).toBeInTheDocument();
+  });
+
+  it('follows a price the shop changed: the line shows the price of today and a notice says what changed', async () => {
+    const { store } = await open({
+      routes: {
+        ...SHOP_ROUTES,
+        'POST /api/cart/quote': (request: MockRequest) => {
+          const quote = quoteOf((request.body as { items: { productId: number; quantity: number }[] }).items);
+          const lines = quote.lines.map((line) => (line.productId === 1 ? { ...line, unitPriceCents: 13900, lineTotalCents: 13900 * line.quantity } : line));
+          return { ...quote, lines, subtotalCents: quote.subtotalCents + 1000 };
+        },
+      },
+    });
+    expect(await screen.findByText('The price of Enameled Dutch Oven, 5.5 qt changed from $129.00 to $139.00.')).toBeInTheDocument();
+    const [oven] = screen.getAllByRole('listitem').filter((item) => item.hasAttribute('data-line'));
+    expect(oven).toHaveTextContent('Persimmon · $139.00 each');
+    expect(store.getState().cart.items[0]).toMatchObject({ productId: 1, unitPriceCents: 13900, quantity: 1 });
+    await waitFor(() => expect(amountOf('Subtotal (4 items)')).toHaveTextContent('$201.00'));
   });
 
   it('changes a quantity and updates the total and the header count', async () => {

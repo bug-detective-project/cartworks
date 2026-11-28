@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
+import { CartNotices } from '../components/CartNotices.tsx';
 import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
 import { CouponField } from '../components/CouponField.tsx';
 import { cx } from '../components/cx.ts';
@@ -50,6 +51,7 @@ export function CartPage() {
 
       <div className={styles.columns}>
         <div className={ui.stack}>
+          <CartNotices />
           {quote && (
             <p className={cx(ui.notice, quote.shippingCents === 0 && ui.ok)}>
               <Icon name="truck" />

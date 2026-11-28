@@ -35,6 +35,8 @@ export interface OrderInput {
   couponCode?: string | null;
   paymentPlan: PaymentPlan;
   address: ShippingAddress;
+  /** The total the customer saw, when the screen sends it. */
+  expectedTotalCents?: number;
 }
 
 export interface PricedLine {
@@ -140,6 +142,10 @@ export async function placeOrder(dataSource: DataSource, user: User, input: Orde
     }
 
     const { totals } = cart;
+    // A price, the shipping or a coupon changed after the customer last saw the total: nobody pays a total they did not see.
+    if (input.expectedTotalCents !== undefined && input.expectedTotalCents !== totals.totalCents) {
+      throw new ConflictError('A price changed since you opened this page. Check the new total and place the order again.');
+    }
     const order = await manager.save(
       manager.create(Order, {
         userId: user.id,
@@ -187,12 +193,12 @@ export async function placeOrder(dataSource: DataSource, user: User, input: Orde
 }
 
 /** An order with everything its page shows. */
-export async function loadOrder(dataSource: DataSource, id: number): Promise<Order | null> {
+export async function loadOrder(dataSource: DataSource | EntityManager, id: number): Promise<Order | null> {
   const [order] = await loadOrders(dataSource, { id });
   return order ?? null;
 }
 
-export function loadOrders(dataSource: DataSource, where: { id?: number; userId?: number } = {}): Promise<Order[]> {
+export function loadOrders(dataSource: DataSource | EntityManager, where: { id?: number; userId?: number } = {}): Promise<Order[]> {
   return dataSource.getRepository(Order).find({
     where,
     relations: { user: true, items: true, installments: true, returns: { items: true } },

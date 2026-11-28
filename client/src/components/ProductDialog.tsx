@@ -17,6 +17,9 @@ interface Props {
   onSaved: () => void;
 }
 
+/** The fields this form shows; a refusal about any other goes in the form's notice. */
+const FIELDS = ['name', 'description', 'priceCents', 'stock', 'categoryId'];
+
 /** Adds a product or changes one. The price is typed in dollars and sent in cents. */
 export function ProductDialog({ product, departments, onClose, onSaved }: Props) {
   const dialogRef = useDialog<HTMLFormElement>(onClose);
@@ -49,12 +52,23 @@ export function ProductDialog({ product, departments, onClose, onSaved }: Props)
       return;
     }
     const body = { name, description, priceCents: priceCents!, stock, categoryId: Number(data.get('categoryId')), active: data.get('active') === 'on' };
+    // An edit sends only what was changed. The list this dialog was opened from may be older than
+    // the shop (an order took stock meanwhile): sending every field back would undo that.
+    const changes = product && Object.fromEntries(Object.entries(body).filter(([key, value]) => product[key as keyof typeof body] !== value));
+    if (changes && Object.keys(changes).length === 0) {
+      onClose();
+      return;
+    }
     setSending(true);
     try {
-      await (product ? updateProduct(product.id, body) : createProduct(body));
+      await (product ? updateProduct(product.id, changes!) : createProduct(body));
       onSaved();
     } catch (error) {
-      setErrors(error instanceof ApiError && Object.keys(error.fields).length > 0 ? error.fields : { form: error instanceof ApiError ? error.message : 'The product could not be saved. Try again.' });
+      const refused = error instanceof ApiError ? error.fields : {};
+      // What the server says about something this form has no field for goes above the buttons.
+      const elsewhere = Object.entries(refused).filter(([key]) => !FIELDS.includes(key));
+      const form = elsewhere.length > 0 ? elsewhere.map(([, message]) => message).join(' ') : Object.keys(refused).length > 0 ? undefined : error instanceof ApiError ? error.message : 'The product could not be saved. Try again.';
+      setErrors({ ...Object.fromEntries(Object.entries(refused).filter(([key]) => FIELDS.includes(key))), ...(form && { form }) });
       setSending(false);
     }
   };

@@ -56,6 +56,16 @@ const cartSlice = createSlice({
         state.couponCode = null;
       }
     },
+    /** The server priced the cart: each line takes the name and the price of today. */
+    repriced(state, action: PayloadAction<(LineKey & { name: string; unitPriceCents: number })[]>) {
+      for (const priced of action.payload) {
+        const line = state.items.find((item) => sameLine(item, priced));
+        if (line) {
+          line.name = priced.name;
+          line.unitPriceCents = priced.unitPriceCents;
+        }
+      }
+    },
     couponSet(state, action: PayloadAction<string | null>) {
       state.couponCode = action.payload;
     },
@@ -65,5 +75,5 @@ const cartSlice = createSlice({
   },
 });
 
-export const { added, quantityChanged, removed, couponSet, cleared, replaced } = cartSlice.actions;
+export const { added, quantityChanged, removed, repriced, couponSet, cleared, replaced } = cartSlice.actions;
 export const cartReducer = cartSlice.reducer;

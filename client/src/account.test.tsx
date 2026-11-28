@@ -131,4 +131,12 @@ describe('the profile', () => {
     expect(api.sent('POST /api/auth/signout')).toHaveLength(1);
     expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/);
   });
+
+  it('forgets what was typed at the checkout when the customer signs out', async () => {
+    sessionStorage.setItem('cartworks.checkout.v1', JSON.stringify({ userId: 3, name: 'Maya Thompson', street: '214 Haywood Rd' }));
+    const { user } = await open('/account', { 'POST /api/auth/signout': () => new Response(null, { status: 204 }) });
+    await user.click(await screen.findByRole('button', { name: 'Sign out' }));
+    expect(await within(screen.getByRole('banner')).findByRole('link', { name: 'Sign in' })).toBeInTheDocument();
+    expect(sessionStorage.getItem('cartworks.checkout.v1')).toBeNull();
+  });
 });

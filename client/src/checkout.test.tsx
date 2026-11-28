@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { ACCOUNT_ROUTES, CART, MAYA, ORDER, refusal } from './test/mockApi.ts';
+import { ACCOUNT_ROUTES, CART, MAYA, ORDER, quoteOf, refusal } from './test/mockApi.ts';
 import type { MockRequest, MockRoute } from './test/mockApi.ts';
 import { renderApp } from './test/renderApp.tsx';
 
@@ -59,6 +59,8 @@ describe('the checkout', () => {
       couponCode: 'WELCOME10',
       paymentPlan: 'pay_in_4',
       address: { name: 'Maya Thompson', street: '214 Haywood Rd', unit: 'Apt 3B', city: 'Asheville', state: 'NC', zip: '28806' },
+      // The total on screen goes with the order: the server refuses to charge another one.
+      expectedTotalCents: 18393,
     });
     expect(store.getState().cart).toEqual({ items: [], couponCode: null });
     expect(screen.getByRole('button', { name: 'Cart, 0 items' })).toBeInTheDocument();
@@ -103,6 +105,49 @@ describe('the checkout', () => {
     expect(field('Apt, suite')).toHaveValue('Apt 9');
     expect(store.getState().cart.items).toHaveLength(3);
     expect(screen.getByTestId('location')).toHaveTextContent('/checkout');
+  });
+
+  it('shows the new total when the server says a price changed, and keeps the form', async () => {
+    let dearer = false;
+    const { user, api } = await open({
+      'POST /api/cart/quote': (request: MockRequest) => {
+        const body = request.body as { items: { productId: number; quantity: number }[]; couponCode: string | null };
+        const quote = quoteOf(body.items, body.couponCode);
+        return dearer ? { ...quote, totalCents: quote.totalCents + 1000 } : quote;
+      },
+      'POST /api/orders': () => {
+        dearer = true;
+        return refusal(409, 'A price changed since you opened this page. Check the new total and place the order again.');
+      },
+    });
+    await waitFor(() => expect(field('Street address')).toHaveValue('214 Haywood Rd'));
+    await waitFor(() => expect(summary().getByText('Total').parentElement).toHaveTextContent('$183.93'));
+    await user.click(screen.getByRole('button', { name: 'Place order' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('A price changed since you opened this page.');
+    await waitFor(() => expect(summary().getByText('Total').parentElement).toHaveTextContent('$193.93'));
+    expect(field('Street address')).toHaveValue('214 Haywood Rd');
+    expect(api.sent('POST /api/orders')).toHaveLength(1);
+  });
+
+  it('says why a coupon left the order when the server stops accepting it', async () => {
+    const { store } = await open({
+      'POST /api/cart/quote': (request: MockRequest) => {
+        const body = request.body as { items: { productId: number; quantity: number }[]; couponCode: string | null };
+        return body.couponCode ? refusal(422, 'Check the highlighted fields', { couponCode: 'You have already used this coupon.' }) : quoteOf(body.items, null);
+      },
+    });
+    expect(await screen.findByText('WELCOME10 was removed from your order: You have already used this coupon.')).toBeInTheDocument();
+    await waitFor(() => expect(summary().getByText('Total').parentElement).toHaveTextContent('$204.37'));
+    expect(store.getState().cart.couponCode).toBeNull();
+  });
+
+  it('does not show what another account typed at this checkout', async () => {
+    sessionStorage.setItem('cartworks.checkout.v1', JSON.stringify({ userId: 99, name: 'Someone Else', street: '1 Other St', unit: '', city: 'Raleigh', state: 'NC', zip: '27601', paymentPlan: 'full' }));
+    await open();
+    await waitFor(() => expect(field('Street address')).toHaveValue('214 Haywood Rd'));
+    expect(field('Full name')).toHaveValue('Maya Thompson');
+    await waitFor(() => expect(JSON.parse(sessionStorage.getItem('cartworks.checkout.v1')!)).toMatchObject({ userId: MAYA.id, street: '214 Haywood Rd' }));
   });
 
   it('goes to sign in on a 401 and comes back with the cart and the address typed', async () => {

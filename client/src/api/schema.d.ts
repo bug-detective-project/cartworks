@@ -669,6 +669,8 @@ export interface components {
             /** @enum {string} */
             paymentPlan: "full" | "pay_in_4";
             address: components["schemas"]["ShippingAddress"];
+            /** @description The total the customer saw. When it is given and is not the total anymore, the order is refused with 409 */
+            expectedTotalCents?: components["schemas"]["Cents"];
         };
         OrderItem: {
             id: number;
@@ -1075,6 +1077,7 @@ export interface operations {
             };
             401: components["responses"]["Error"];
             404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     listCategories: {
@@ -1145,6 +1148,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     listReviews: {
@@ -1168,6 +1172,7 @@ export interface operations {
                 };
             };
             404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     createReview: {
@@ -1319,6 +1324,7 @@ export interface operations {
             };
             401: components["responses"]["Error"];
             404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     requestReturn: {
@@ -1528,6 +1534,7 @@ export interface operations {
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     adminUpdateProduct: {
@@ -1631,6 +1638,7 @@ export interface operations {
             401: components["responses"]["Error"];
             403: components["responses"]["Error"];
             404: components["responses"]["Error"];
+            422: components["responses"]["Error"];
         };
     };
     adminListUsers: {

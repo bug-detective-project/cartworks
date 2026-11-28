@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { useApi } from './test/api.ts';
-import { compiles, contract, inline, operations } from './test/contract.ts';
+import { compiles, contract, expectContract, inline, operations } from './test/contract.ts';
 
 /** Every operation the screens use, by the name the contract gives it. */
 const OPERATIONS = [
@@ -65,6 +65,12 @@ describe('the contract', () => {
       }
     }
   });
+
+  it('documents 422 for every operation with a value in its path: a value of the wrong shape is refused before the route', () => {
+    for (const operation of operations.filter((candidate) => candidate.path.includes('{'))) {
+      expect(Object.keys(operation.responses), operation.operationId).toContain('422');
+    }
+  });
 });
 
 describe('a request that breaks the contract', () => {
@@ -85,7 +91,9 @@ describe('a request that breaks the contract', () => {
 
   it('gets 422 for a path value of the wrong type', async () => {
     const maya = await api.as('maya.thompson@example.com');
-    expect((await maya.delete('/api/me/addresses/first')).status).toBe(422);
+    const answer = await maya.delete('/api/me/addresses/first');
+    expectContract('deleteAddress', answer);
+    expect(answer.status).toBe(422);
   });
 
   it('lets a field the contract does not name pass', async () => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { RETURN_WINDOW_DAYS, refundCents, returnProblem } from './returns.ts';
+import { RETURN_WINDOW_DAYS, refundCents, requestRefundCents, returnProblem } from './returns.ts';
 
 const cup = { unitPriceCents: 2200, quantity: 2, discountCents: 440 };
 const delivered = { status: 'delivered', deliveredOn: '2026-11-03' };
@@ -16,6 +16,19 @@ describe('a refund', () => {
 
   it('refunds an item bought without a coupon with its tax', () => {
     expect(refundCents({ unitPriceCents: 5400, quantity: 1, discountCents: 0 }, 1)).toBe(5778);
+  });
+
+  it('a request gives back the refund of its lines', () => {
+    const order = { subtotalCents: 18300, discountCents: 1830, taxCents: 1153 };
+    expect(requestRefundCents(order, [{ item: cup, returned: 1 }], 0)).toBe(2119);
+  });
+
+  it('a request never gives back more than is left of what was paid for the goods', () => {
+    // Two presses at 39.50: 7900 + 553 of tax. Each alone is 3950 + 277, and the two requests must not add up to 8454.
+    const press = { unitPriceCents: 3950, quantity: 2, discountCents: 0 };
+    const order = { subtotalCents: 7900, discountCents: 0, taxCents: 553 };
+    expect(requestRefundCents(order, [{ item: press, returned: 1 }], 0)).toBe(4227);
+    expect(requestRefundCents(order, [{ item: press, returned: 1 }], 4227)).toBe(4226);
   });
 });
 

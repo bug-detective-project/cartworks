@@ -78,13 +78,20 @@ export function adminRoutes(dataSource: DataSource, cache: ProductCache): Router
       if (order.status === 'canceled' && status !== 'canceled') {
         throw new ConflictError('A canceled order cannot be reopened');
       }
+      // What was delivered is with the customer: it comes back through a return, never by canceling.
+      if (status === 'canceled' && order.status !== 'canceled' && order.deliveredOn !== null) {
+        throw new ConflictError('A delivered order cannot be canceled');
+      }
       const items = await manager.findBy(OrderItem, { orderId: id });
       // Canceling gives back what the order took, once.
       const giveBack = status === 'canceled' && order.status !== 'canceled';
       for (const item of giveBack ? items : []) {
         await manager.increment(Product, { id: item.productId }, 'stock', item.quantity);
       }
-      order.deliveredOn = status === 'delivered' ? (order.deliveredOn ?? today()) : null;
+      // The day of the first delivery stays: the 30 days of a return count from it, whatever the status does later.
+      if (status === 'delivered') {
+        order.deliveredOn ??= today();
+      }
       order.status = status;
       await manager.save(order);
       return giveBack ? items.map((item) => item.productId) : [];
