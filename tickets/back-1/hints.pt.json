@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "Um cupom é olhado em três momentos: quando o cliente aplica (`POST /api/coupons/validate`), toda vez que o carrinho é precificado (`POST /api/cart/quote`) e quando o pedido é feito (`POST /api/orders`). Ache os três lugares no código: dois estão em `server/src/routes/cart.ts`, o terceiro é o `placeOrder` em `server/src/orders.ts`. Leia os três lado a lado.",
+    "Os três são cópias do mesmo bloco: achar o cupom, chamar `applyCoupon`, transformar uma recusa em 422. Agora leia o `applyCoupon` em `server/src/coupons.ts`: a regra de um uso por cliente está lá, e depende de `previousUses`, que é opcional. Nenhuma das três cópias passa esse valor, então a regra sempre enxerga zero.",
+    "`previousUses` é quantos pedidos deste cliente já levam o código, sem contar os cancelados: `manager.countBy(Order, { userId, couponCode: code, status: Not('canceled') })`, e 0 para um visitante. Consertar uma cópia deixa duas portas abertas, e três cópias consertadas vão se afastar de novo: coloque o bloco numa função só, que as três rotas chamam (ela recebe o carrinho, o id do cliente e o dia, e devolve o cupom e o desconto), e torne `previousUses` obrigatório para o compilador apontar qualquer chamada que o esqueça."
+  ]
+}

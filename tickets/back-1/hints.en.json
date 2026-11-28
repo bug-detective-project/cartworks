@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "A coupon is looked at in three moments: when the customer applies it (`POST /api/coupons/validate`), every time the cart is priced (`POST /api/cart/quote`) and when the order is placed (`POST /api/orders`). Find the three places in the code: two are in `server/src/routes/cart.ts`, the third is `placeOrder` in `server/src/orders.ts`. Read them side by side.",
+    "The three are copies of the same block: find the coupon, call `applyCoupon`, turn a refusal into a 422. Now read `applyCoupon` in `server/src/coupons.ts`: the one-per-customer rule is there, and it depends on `previousUses`, which is optional. None of the three copies passes it, so the rule always sees zero.",
+    "`previousUses` is how many orders of this customer already carry the code, not counting canceled ones: `manager.countBy(Order, { userId, couponCode: code, status: Not('canceled') })`, and 0 for a guest. Fixing one copy leaves two doors open, and three fixed copies will drift apart again: put the block in one function that the three routes call (it takes the cart, the customer's id and the day, and returns the coupon and the discount), and make `previousUses` required so the compiler points at any caller that forgets it."
+  ]
+}
