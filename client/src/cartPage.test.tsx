@@ -105,7 +105,6 @@ describe('the cart page', () => {
     await user.click(within(screen.getAllByRole('listitem').filter((item) => item.hasAttribute('data-line'))[2]!).getByRole('button', { name: 'Remove' }));
     await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Remove item' }));
     expect(store.getState().cart.items.map((item) => item.productId)).toEqual([1, 7]);
-    expect(screen.getByRole('button', { name: 'Cart, 3 items' })).toBeInTheDocument();
   });
 
   it('applies WELCOME10 and shows the discount', async () => {

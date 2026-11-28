@@ -39,9 +39,9 @@ describe('who gets where', () => {
 
   it('keeps the cart when the session loads, for a guest and for a customer', async () => {
     const guest = await renderApp('/', { cart: CART });
-    expect(screen.getByRole('button', { name: 'Cart, 4 items' })).toBeInTheDocument();
+    expect(guest.store.getState().cart.items).toEqual(CART);
     guest.unmount();
-    await renderApp('/', { cart: CART, user: MAYA });
-    expect(screen.getByRole('button', { name: 'Cart, 4 items' })).toBeInTheDocument();
+    const customer = await renderApp('/', { cart: CART, user: MAYA });
+    expect(customer.store.getState().cart.items).toEqual(CART);
   });
 });

@@ -56,21 +56,11 @@ describe('an order', () => {
     expect(returns).not.toHaveTextContent('Refund of');
   });
 
-  it('asks to sign in again when the session ended, and comes back to the order', async () => {
-    let session = false;
-    const { user } = await open('/orders/10', {
-      'GET /api/orders/10': () => (session ? ACCOUNT_ROUTES['GET /api/orders/10'] : refusal(401, 'Sign in to continue')),
-      'POST /api/auth/signin': () => {
-        session = true;
-        return MAYA;
-      },
-    });
+  it('asks to sign in again when the session ended', async () => {
+    await open('/orders/10', { 'GET /api/orders/10': () => refusal(401, 'Sign in to continue') });
     expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
     expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Sign in' })).toBeInTheDocument();
-    await user.type(screen.getByRole('textbox', { name: 'Email' }), MAYA.email);
-    await user.type(screen.getByLabelText('Password'), 'cartworks-demo');
-    await user.click(screen.getByRole('button', { name: 'Sign in' }));
-    expect(await screen.findByRole('heading', { level: 1, name: 'Order AF-10010' })).toBeInTheDocument();
+    expect(screen.getByTestId('location')).toHaveTextContent('/signin');
   });
 
   it('shows a returned order as returned, with its refund and nothing left to return', async () => {

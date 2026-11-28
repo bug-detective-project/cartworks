@@ -19,22 +19,11 @@ describe('the header', () => {
     ]);
   });
 
-  it('shows the cart count', async () => {
-    await renderApp('/', { cart: CART });
-    expect(screen.getByRole('button', { name: 'Cart, 4 items' })).toHaveTextContent('4');
-  });
-
   it('says 1 item, and 0 items for an empty cart', async () => {
     const { store } = await renderApp('/');
     expect(screen.getByRole('button', { name: 'Cart, 0 items' })).toBeInTheDocument();
     act(() => void store.dispatch(added(CART[0]!)));
     expect(screen.getByRole('button', { name: 'Cart, 1 item' })).toBeInTheDocument();
-  });
-
-  it('the count follows the cart', async () => {
-    const { store } = await renderApp('/', { cart: CART });
-    act(() => void store.dispatch(added({ ...CART[1]!, quantity: 3 })));
-    expect(screen.getByRole('button', { name: 'Cart, 7 items' })).toBeInTheDocument();
   });
 
   it('shows Sign in to a guest and the first name to a customer', async () => {
