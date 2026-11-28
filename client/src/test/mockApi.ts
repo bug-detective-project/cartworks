@@ -1,6 +1,6 @@
 import { vi } from 'vitest';
 import type { CartItem } from '../store/cartSlice.ts';
-import type { Address, Category, Order, Product, ProductSummary, Quote, Review, User } from '../api/types.ts';
+import type { Address, AdminProduct, AdminSummary, Category, Coupon, Order, Product, ProductSummary, Quote, Review, User } from '../api/types.ts';
 
 /** The day every client test calls today: the Friday of the mocks. */
 export const TODAY = '2026-11-27';
@@ -271,4 +271,54 @@ export const ACCOUNT_ROUTES: Record<string, MockRoute> = {
   'GET /api/orders/10': ORDER,
   'GET /api/orders/11': DELIVERED,
   'GET /api/orders/1': RETURNED,
+};
+
+export const SUMMARY: AdminSummary = { salesTodayCents: 128460, ordersToday: 11, toShip: 7, returnRequests: 1, lowStock: 3 };
+
+/** Hannah's delivered Dutch oven, with a return waiting for the shop's decision. */
+export const RETURN_ORDER: Order = {
+  ...ORDER,
+  id: 6,
+  number: 'AF-10006',
+  status: 'delivered',
+  placedOn: '2026-11-18',
+  deliveredOn: '2026-11-23',
+  subtotalCents: 12900,
+  discountCents: 0,
+  couponCode: null,
+  taxCents: 903,
+  totalCents: 13803,
+  paymentPlan: 'full',
+  customer: { name: 'Hannah Lee', email: 'hannah.lee@example.com' },
+  items: [{ ...ORDER.items[0]!, id: 9, color: 'Juniper', discountCents: 0, returnableQuantity: 0 }],
+  installments: [],
+  returns: [{ id: 2, orderId: 6, status: 'requested', reason: 'Arrived damaged', refundCents: 13803, requestedOn: '2026-11-26', decidedOn: null, items: [{ orderItemId: 9, quantity: 1 }] }],
+};
+
+const CATEGORY_ID: Record<string, number> = { 'cookware': 1, 'tableware': 2, 'coffee-and-tea': 3, 'home': 4 };
+
+export const ADMIN_PRODUCTS: AdminProduct[] = PRODUCTS.map((product) => ({
+  ...product,
+  description: `About the ${product.name}.`,
+  images: [product.image],
+  active: product.slug !== 'beeswax-taper-candles',
+  categoryId: CATEGORY_ID[product.category]!,
+}));
+
+export const COUPON_LIST: Coupon[] = [
+  { id: 1, code: 'WELCOME10', kind: 'percent', value: 10, minOrderCents: 0, validUntil: null, onePerCustomer: true, active: true, uses: 312, description: '10% off' },
+  { id: 2, code: 'COZY15', kind: 'amount', value: 1500, minOrderCents: 10000, validUntil: '2026-12-31', onePerCustomer: false, active: true, uses: 48, description: '$15.00 off' },
+  { id: 3, code: 'HARVEST20', kind: 'percent', value: 20, minOrderCents: 0, validUntil: '2026-10-31', onePerCustomer: false, active: true, uses: 127, description: '20% off' },
+];
+
+export const PEOPLE: User[] = [DANIEL, PRIYA, MAYA];
+
+/** What the store admin reads. */
+export const ADMIN_ROUTES: Record<string, MockRoute> = {
+  ...SHOP_ROUTES,
+  'GET /api/admin/summary': SUMMARY,
+  'GET /api/admin/orders': [ORDER, RETURN_ORDER],
+  'GET /api/admin/products': ADMIN_PRODUCTS,
+  'GET /api/admin/coupons': COUPON_LIST,
+  'GET /api/admin/users': PEOPLE,
 };
