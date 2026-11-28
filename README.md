@@ -24,7 +24,7 @@ cartworks-qa/
   run.ts                 the QA CLI
   messages.ts            report messages (en, pt)
   playwright.config.ts   Gate 2 config (Chromium, headless, 1 worker)
-  support/               Gate 2 helpers, the progress reporters, a copy of main's contract (openapi.yaml)
+  support/               Gate 2 helpers, the progress reporters, a copy of main's contract (openapi.yaml),
                          the database some tickets start from (legacy-addresses.sql)
                          and the reader of the run's database for the migration ticket (database.ts)
   .github/workflows/publication.yml   the pull request checks and the qa-v<version> tag (the catalog's project.yml,
