@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "Três lugares mostram o tamanho do carrinho: o botão do cabeçalho, o título da gaveta e a linha da página do carrinho. Dois deles concordam. Abra `client/src/components/Header.tsx`, `CartDrawer.tsx` e `client/src/pages/CartPage.tsx` e compare de onde cada um tira o seu número.",
+    "A gaveta e a página do carrinho leem `selectCartCount`, de `client/src/store/selectors.ts`. O cabeçalho não: ele pega a lista de itens e usa o tamanho dela. Um carrinho com duas xícaras numa linha tem uma linha e duas unidades.",
+    "Faça o cabeçalho ler o mesmo seletor que os outros dois: `const count = useAppSelector(selectCartCount);`. O seletor soma as quantidades das linhas e, por ser o único lugar que sabe como o carrinho é contado, os três nunca mais discordam."
+  ]
+}

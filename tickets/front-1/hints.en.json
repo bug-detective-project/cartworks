@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "Three places show the size of the cart: the button in the header, the title of the drawer and the line on the cart page. Two of them agree. Open `client/src/components/Header.tsx`, `CartDrawer.tsx` and `client/src/pages/CartPage.tsx` and compare where each one gets its number.",
+    "The drawer and the cart page read `selectCartCount` from `client/src/store/selectors.ts`. The header does not: it takes the list of items and uses its length. A cart with two cups on one line has one line and two units.",
+    "Make the header read the same selector as the other two: `const count = useAppSelector(selectCartCount);`. The selector adds up the quantities of the lines, and because it is the one place that knows how the cart is counted, the three can never disagree again."
+  ]
+}
