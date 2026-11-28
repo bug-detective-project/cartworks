@@ -11,7 +11,7 @@
 
    ```ts
    export async function priceCart(manager, cart, userId, today, products?) {
-     // …as linhas e o subtotal, como antes…
+     // …the lines and the subtotal, as before…
      let coupon: Coupon | null = null;
      let discountCents = 0;
      const code = cart.couponCode?.trim().toUpperCase();
@@ -20,7 +20,7 @@
        if (!coupon) {
          throw new CouponRefused('This coupon does not exist.');
        }
-       // Um pedido cancelado devolve o cupom.
+       // A canceled order gives the coupon back.
        const previousUses = userId === undefined ? 0 : await manager.countBy(Order, { userId, couponCode: code, status: Not('canceled') });
        const applied = applyCoupon(coupon, { subtotalCents, today, previousUses });
        if (!applied.ok) {
@@ -44,4 +44,4 @@
 
 A referência também acrescenta um teste de regressão, `server/src/routes/couponOnce.test.ts`: recusado nos três lugares para o cliente que já usou, aceito uma vez e depois recusado para um cliente novo, aceito para um visitante, e devolvido por um pedido cancelado.
 
-Depois rode `npm test`, teste o WELCOME10 como Maya de novo e mova o card para **In QA**.
+Depois rode `npm test`, teste o WELCOME10 como Maya de novo e mova o cartão para **In QA**.

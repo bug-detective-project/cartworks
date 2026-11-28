@@ -19,4 +19,4 @@
 
 A referência também acrescenta um teste de regressão, `client/src/components/Header.count.test.tsx`: um carrinho de quatro unidades em três linhas mostra 4 no cabeçalho, o cabeçalho concorda com a página do carrinho, e uma quantidade que cresce numa linha existente é contada.
 
-Depois rode `npm test`, teste a loja de novo e mova o card para **In QA**.
+Depois rode `npm test`, teste a loja de novo e mova o cartão para **In QA**.

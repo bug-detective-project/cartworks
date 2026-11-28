@@ -18,7 +18,7 @@ O servidor e o formulário falavam da mesma caixa na tela com palavras diferente
 
 ## Compare com o seu conserto
 
-- Você acrescentou uma linha como `if (field === 'zip') setError('zipCode', …)`? Funciona para este campo, e o formulário continua falando outra língua que a API: o próximo campo renomeado traz o bug de volta.
+- Você acrescentou uma linha como `if (field === 'zip') setError('zipCode', …)`? Funciona para este campo, e o formulário continua usando nomes diferentes dos da API: o próximo campo renomeado traz o bug de volta.
 - Você renomeou o campo no servidor, ou no contrato, para `zipCode`? Os endereços salvos, o parceiro do app de celular e todos os outros clientes da API usam `zip`. O contrato não é o lado que deve mudar.
 - Você mostrou a mensagem do servidor no aviso vermelho do topo em vez de no campo? O cliente fica sabendo o motivo, e quem usa leitor de tela continua sem saber qual campo corrigir. O ticket pede o campo.
 - Você conferiu a área de entrega no navegador, com uma cópia da lista de prefixos de ZIP do servidor? A mensagem aparece, e as duas listas vão discordar na primeira vez que a loja começar a entregar no Havaí.

@@ -45,7 +45,7 @@
     "assignments": {
       "front-1": {
         "subject": "New ticket: CW-101",
-        "body": "A customer wrote that the cart button at the top said 3 while her cart page said 4. Leo checked on his own computer and saw the same.\n\nTwo places of the shop are counting the same cart. Find out why they disagree."
+        "body": "A customer wrote that the cart button at the top said 2 while her cart page said 3 items. Leo checked on his own computer and saw the same.\n\nTwo places of the shop are counting the same cart. Find out why they disagree."
       },
       "front-2": {
         "subject": "New ticket: CW-102",
@@ -69,7 +69,7 @@
       },
       "back-1": {
         "subject": "New ticket: CW-201",
-        "body": "A customer used WELCOME10, the coupon for a first order, on her second order. And on her third. Daniel found out from the monthly numbers.\n\nThe coupon is checked in more than one place. Make sure none of them lets it through."
+        "body": "A customer used WELCOME10, the coupon for a first order, on four orders in two weeks. Daniel found out from the monthly numbers.\n\nThe coupon is checked in more than one place. Make sure none of them lets it through."
       },
       "back-2": {
         "subject": "New ticket: CW-202",
@@ -93,7 +93,7 @@
       },
       "back-7": {
         "subject": "New ticket: CW-207",
-        "body": "A customer signed out on a shared computer at the library. The next person pressed Back, and a request that was still open in another tab worked as if she were signed in.\n\nSigning out has to end the session for real."
+        "body": "A customer signed out on a shared computer at the library. Later somebody placed an order from her account: whoever kept a copy of her session's cookie was still signed in.\n\nSigning out has to end the session for real."
       },
       "back-8": {
         "subject": "New ticket: CW-208",
@@ -101,7 +101,7 @@
       },
       "back-9": {
         "subject": "New ticket: CW-209",
-        "body": "Addresses are stored as one line of text, and every screen takes that line apart again to show street, city and ZIP. Nora needs to filter orders by city and state, and one line of text will not do.\n\nThis ticket asks you to change how addresses are stored, without losing a single one that is already there."
+        "body": "Addresses are stored as one line of text, and the API takes that line apart every time it reads one, to show street, city and ZIP. Nora needs to count customers by city and ZIP code, and one line of text will not do.\n\nThis ticket asks you to change how addresses are stored, without losing a single one that is already there."
       },
       "back-10": {
         "subject": "New ticket: CW-210",

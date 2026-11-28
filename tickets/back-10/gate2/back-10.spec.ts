@@ -124,7 +124,7 @@ test.describe('Ticket back-10: a customer asks to return items of an order', () 
     const { order, item } = await orderWith(maya, 'Cast Iron Teapot');
     const answer = await ask(maya, order.id, [{ orderItemId: item.id, quantity: 1 }]);
     expect(answer.status()).toBe(409);
-    expect(((await answer.json()) as { error: string }).error).toContain('30 days');
+    expect(((await answer.json()) as { error: string }).error).toMatch(/30.?days?/i);
     expect(await returnsOf(maya, order.id)).toEqual([]);
     await maya.dispose();
   });

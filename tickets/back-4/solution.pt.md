@@ -11,8 +11,8 @@
    ```ts
    router.patch('/me', async (req, res) => {
      const user = currentUser(res);
-     // Só estes três podem ser mudados aqui. O corpo nunca é copiado para a conta: o papel,
-     // o id e o hash da senha não são do cliente para enviar.
+     // Only these three may be changed here. The body is never copied onto the account: its role,
+     // its id and its password hash are not the customer's to send.
      const { name, email, phone } = req.body as { name?: string; email?: string; phone?: string | null };
      if (name !== undefined) {
        const trimmed = name.trim();
@@ -36,8 +36,8 @@
    ```
 
    Nada mais percorre o corpo. Um campo que não é um dos três nunca é olhado.
-4. **Confira o outro lado.** Os papéis continuam mudando pela `PATCH /api/admin/users/:id`, que só o dono pode chamar.
+4. **Confira o outro lado.** Os papéis continuam mudando pela `PUT /api/admin/users/:id/role`, que só o dono pode chamar.
 
 A referência também acrescenta um teste de regressão, `server/src/routes/profileRole.test.ts`: um papel na requisição não muda nada e o admin continua fechado, um id e um hash de senha também não são aceitos, e nome, e-mail e telefone continuam mudando.
 
-Depois rode `npm test`, repita os comandos `curl` e mova o card para **In QA**. Se você promoveu uma conta enquanto testava, `npm run db:reset` traz a loja de exemplo de volta.
+Depois rode `npm test`, repita os comandos `curl` e mova o cartão para **In QA**. Se você promoveu uma conta enquanto testava, `npm run db:reset` traz a loja de exemplo de volta.

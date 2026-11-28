@@ -21,7 +21,7 @@ Two things in the store admin this week that should be impossible:
 - Orders in **Processing** with a total, a customer and an address, and **no items**, or fewer items than the total pays for. I cannot ship them and I do not know what the customer wanted.
 - The stock of the Dutch oven went down by two although nobody bought any. We counted the shelf: the two are here.
 
-I talked to one of the customers. She had a Dutch oven and four French presses in her cart. We only had three presses, so the checkout told her "Only 3 left of French Press, 34 oz" and she gave up. That is the right message. But the order I see was created anyway, with the two Dutch ovens in it and no presses, and the two ovens left the stock. She was never charged; for her, there is no order.
+I talked to one of the customers. She had two Dutch ovens and four French presses in her cart. We only had three presses, so the checkout told her "Only 3 left of French Press, 34 oz" and she gave up. That is the right message. But the order I see was created anyway, with the two Dutch ovens in it and no presses, and the two ovens left the stock. She was never charged; for her, there is no order.
 
 Every case I found is a cart where one item had run out by the time of the checkout.
 

@@ -11,7 +11,7 @@ A especificação tinha cinco linhas e uma tabela. A rota responde a mais pergun
 
 ## Os casos que ninguém escreveu
 
-A referência teve que decidir estes. Nenhum estava no card.
+A referência teve que decidir estes. Nenhum estava no cartão.
 
 | Caso | O que a referência faz | Por quê |
 | --- | --- | --- |
@@ -27,7 +27,7 @@ A referência teve que decidir estes. Nenhum estava no card.
 
 ## Compare com a sua solução
 
-- Você respondeu 403 para outro cliente? Isso diz que o pedido existe. Em todo o resto esta API responde 404 (o CW-203 era sobre isso).
+- Você respondeu 403 para outro cliente? Isso diz que o pedido existe. Em todo o resto esta API responde 404 para um pedido que não é seu.
 - Você contou os 30 dias com `Date` e milissegundos? A loja tem o calendário dela (`today()`, `daysBetween`): um servidor em outro fuso, ou uma noite de mudança de horário, desloca o seu prazo em um dia.
 - Você comparou a quantidade só com o que foi comprado? Peça a mesma xícara duas vezes, em duas devoluções.
 - Você pulou o limite do que foi pago? Compre duas French presses e devolva uma de cada vez.
@@ -35,4 +35,4 @@ A referência teve que decidir estes. Nenhum estava no card.
 - Você gravou a devolução e os itens dela sem transação? Uma falha entre as duas gravações deixa uma devolução sem itens, que a equipe consegue aprovar.
 - Você respondeu status diferentes dos da referência nos casos não escritos? Pode estar igualmente certo. O que importa é que você decidiu: cada um é recusado de propósito, não cria nada e diz ao cliente algo que ele consegue ler.
 
-Num time de verdade, o jeito mais barato de resolver a maior parte das linhas daquela tabela é uma pergunta no card antes da primeira linha de código. O Leo teria respondido em um minuto.
+Num time de verdade, o jeito mais barato de resolver a maior parte das linhas daquela tabela é uma pergunta no cartão antes da primeira linha de código. O Leo teria respondido em um minuto.

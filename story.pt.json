@@ -45,7 +45,7 @@
     "assignments": {
       "front-1": {
         "subject": "Novo ticket: CW-101",
-        "body": "Uma cliente escreveu que o botão do carrinho lá em cima mostrava 3 enquanto a página do carrinho dizia 4. O Leo conferiu no computador dele e viu a mesma coisa.\n\nDois lugares da loja estão contando o mesmo carrinho. Descubra por que eles discordam."
+        "body": "Uma cliente escreveu que o botão do carrinho lá em cima mostrava 2 enquanto a página do carrinho dizia 3 itens. O Leo conferiu no computador dele e viu a mesma coisa.\n\nDois lugares da loja estão contando o mesmo carrinho. Descubra por que eles discordam."
       },
       "front-2": {
         "subject": "Novo ticket: CW-102",
@@ -69,7 +69,7 @@
       },
       "back-1": {
         "subject": "Novo ticket: CW-201",
-        "body": "Uma cliente usou o WELCOME10, o cupom do primeiro pedido, no segundo pedido. E no terceiro. O Daniel descobriu pelos números do mês.\n\nO cupom é conferido em mais de um lugar. Garanta que nenhum deles deixe passar."
+        "body": "Uma cliente usou o WELCOME10, o cupom do primeiro pedido, em quatro pedidos em duas semanas. O Daniel descobriu pelos números do mês.\n\nO cupom é conferido em mais de um lugar. Garanta que nenhum deles deixe passar."
       },
       "back-2": {
         "subject": "Novo ticket: CW-202",
@@ -93,7 +93,7 @@
       },
       "back-7": {
         "subject": "Novo ticket: CW-207",
-        "body": "Uma cliente saiu da conta num computador compartilhado da biblioteca. A pessoa seguinte apertou Voltar, e uma requisição que ainda estava aberta em outra aba funcionou como se ela estivesse logada.\n\nSair tem que encerrar a sessão de verdade."
+        "body": "Uma cliente saiu da conta num computador compartilhado da biblioteca. Depois alguém fez um pedido na conta dela: quem guardou uma cópia do cookie da sessão continuava logado.\n\nSair tem que encerrar a sessão de verdade."
       },
       "back-8": {
         "subject": "Novo ticket: CW-208",
@@ -101,7 +101,7 @@
       },
       "back-9": {
         "subject": "Novo ticket: CW-209",
-        "body": "Os endereços são guardados como uma linha de texto, e toda tela desmonta essa linha de novo para mostrar rua, cidade e ZIP. A Nora precisa filtrar pedidos por cidade e estado, e uma linha de texto não serve.\n\nEste ticket pede para mudar como os endereços são guardados, sem perder nenhum dos que já existem."
+        "body": "Os endereços são guardados como uma linha de texto, e a API desmonta essa linha toda vez que lê um endereço, para mostrar rua, cidade e ZIP. A Nora precisa contar os clientes por cidade e por ZIP, e uma linha de texto não serve.\n\nEste ticket pede para mudar como os endereços são guardados, sem perder nenhum dos que já existem."
       },
       "back-10": {
         "subject": "Novo ticket: CW-210",

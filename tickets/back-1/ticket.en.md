@@ -16,7 +16,7 @@
 
 ## Description
 
-**WELCOME10** takes 10% off a customer's first order. It is marked "one per customer" in the store admin, and the Uses column was supposed to stay close to the number of new customers.
+**WELCOME10** takes 10% off a customer's first order. It is marked "one per customer" in the store admin, and the **Used** column was supposed to stay close to the number of new customers.
 
 This month it shows almost three times as many uses as new customers. I picked one name from the list: the same customer used WELCOME10 on four orders in two weeks.
 

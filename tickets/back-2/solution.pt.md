@@ -27,4 +27,4 @@ Nada mais muda: as datas estavam certas, e a cotação e o pedido recebem os val
 
 A referência também acrescenta um teste de regressão, `server/src/installmentsSum.test.ts`: as parcelas somam o total para uma lista de totais, os centavos que sobram ficam na primeira, e a cotação e o pedido gravado de um bule somam 7329.
 
-Depois rode `npm test`, cote o bule de novo e mova o card para **In QA**. Os pedidos gravados antes do conserto continuam com as parcelas com que foram criados; `npm run db:reset` monta a loja de exemplo de novo com as certas.
+Depois rode `npm test`, cote o bule de novo e mova o cartão para **In QA**. Os pedidos gravados antes do conserto continuam com as parcelas com que foram criados; `npm run db:reset` monta a loja de exemplo de novo com as certas.

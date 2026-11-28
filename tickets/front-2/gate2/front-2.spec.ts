@@ -14,7 +14,8 @@ test.describe('Ticket front-2: two tabs of the shop share one cart', () => {
 
     await first.getByRole('button', { name: `Add ${oven.name} to cart` }).click();
     await expect(cartButton(first)).toHaveAccessibleName('Cart, 1 item');
-    // The second tab was open the whole time and is not reloaded.
+    // The second tab was open the whole time and is not reloaded: it follows the first by itself.
+    await expect(cartButton(second)).toHaveAccessibleName('Cart, 1 item');
     await second.getByRole('button', { name: `Add ${cup.name} to cart` }).click();
 
     const third = await context.newPage();

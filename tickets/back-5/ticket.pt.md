@@ -21,7 +21,7 @@ Duas coisas no admin da loja esta semana que deveriam ser impossíveis:
 - Pedidos em **Processing** com total, cliente e endereço, e **sem itens**, ou com menos itens do que o total paga. Não consigo enviar e não sei o que o cliente queria.
 - O estoque da panela baixou em duas unidades embora ninguém tenha comprado. Contamos a prateleira: as duas estão aqui.
 
-Falei com uma das clientes. Ela tinha uma panela e quatro prensas francesas no carrinho. Só tínhamos três prensas, então o checkout avisou "Only 3 left of French Press, 34 oz" e ela desistiu. Essa é a mensagem certa. Mas o pedido que eu vejo foi criado mesmo assim, com as duas panelas e nenhuma prensa, e as duas panelas saíram do estoque. Ela nunca foi cobrada; para ela, não existe pedido.
+Falei com uma das clientes. Ela tinha duas panelas e quatro prensas francesas no carrinho. Só tínhamos três prensas, então o checkout avisou "Only 3 left of French Press, 34 oz" e ela desistiu. Essa é a mensagem certa. Mas o pedido que eu vejo foi criado mesmo assim, com as duas panelas e nenhuma prensa, e as duas panelas saíram do estoque. Ela nunca foi cobrada; para ela, não existe pedido.
 
 Todo caso que achei é um carrinho em que um item tinha esgotado na hora do checkout.
 

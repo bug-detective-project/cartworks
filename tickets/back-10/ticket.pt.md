@@ -42,7 +42,7 @@ Por favor, construam. O Daniel e eu escrevemos o que combinamos, logo abaixo. É
 | Caso | Resposta |
 | --- | --- |
 | Ninguém está logado | **401** |
-| O pedido não é deste cliente | **404**, como para um pedido que não existe |
+| O pedido não é deste cliente (a equipe da loja incluída) | **404**, como para um pedido que não existe |
 | O pedido ainda não foi entregue | **409**, com um `error` que o cliente consegue ler |
 | Mais de 30 dias desde a entrega | **409**, com um `error` que diz os 30 dias |
 | Nos outros casos | **201**, a devolução: `status` `requested`, `requestedOn` hoje, `decidedOn` nulo, os `items` e o `refundCents` |

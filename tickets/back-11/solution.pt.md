@@ -27,4 +27,4 @@
 
 A referência também acrescenta um teste de regressão, `server/src/routes/contractAnswers.test.ts`, que confere as duas respostas contra o próprio contrato (`expectContract`): as vendas em centavos inteiros e iguais aos pedidos do dia, o 422 no campo com a senha inalterada, e o 204 sem corpo quando a senha muda de fato.
 
-Depois rode `npm test`, repita os comandos `curl` e mova o card para **In QA**.
+Depois rode `npm test`, repita os comandos `curl` e mova o cartão para **In QA**.

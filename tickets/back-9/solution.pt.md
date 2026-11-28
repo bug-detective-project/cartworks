@@ -43,4 +43,4 @@
 
 A referência também acrescenta um teste de regressão, `server/src/addressSplit.test.ts`: um banco na primeira migração, com uma linha com complemento, uma sem e uma com espaços sobrando, passa pela migração e sai com as partes certas e sem `line`; e reverter traz as linhas de volta.
 
-Depois abra **Account** no site e mova o card para **In QA**.
+Depois abra **Profile and addresses** no site e mova o cartão para **In QA**.

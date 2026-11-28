@@ -43,4 +43,4 @@
 
 The reference also adds a regression test, `server/src/addressSplit.test.ts`: a database at the first migration, with a line with a unit, one without and one with spaces to spare, goes through the migration and comes out with the right parts and without `line`; and reverting brings the lines back.
 
-Then open **Account** on the site, and move the card to **In QA**.
+Then open **Profile and addresses** on the site, and move the card to **In QA**.

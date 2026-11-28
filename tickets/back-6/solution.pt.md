@@ -12,7 +12,7 @@
 
    ```ts
    await products.save(product);
-   // Sem isto a loja continuaria mostrando o preço antigo por até cinco minutos.
+   // Without this the shop would go on showing the old price for up to five minutes.
    await cache.invalidate(product.slug);
    res.json(await adminProductView(product));
    ```
@@ -21,4 +21,4 @@
 
 A referência também acrescenta um teste de regressão, `server/src/routes/priceCache.test.ts`: depois de uma mudança da equipe, a página do produto e toda listagem em cache mostram o preço novo, um produto escondido sai da loja na hora, e a equipe recebe de volta o produto salvo.
 
-Depois rode `npm test`, repita os comandos `curl` e mova o card para **In QA**.
+Depois rode `npm test`, repita os comandos `curl` e mova o cartão para **In QA**.

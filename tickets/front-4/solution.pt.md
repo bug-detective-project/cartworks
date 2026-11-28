@@ -18,4 +18,4 @@
 
 A referência também acrescenta um teste de regressão, `client/src/signinReturn.test.tsx`: de volta ao checkout com o carrinho, de volta a um pedido aberto por um link, de volta ao checkout com o que foi digitado quando a sessão acabou no meio, e a loja quando não havia destino.
 
-Depois rode `npm test`, refaça o caminho do ticket e mova o card para **In QA**.
+Depois rode `npm test`, refaça o caminho do ticket e mova o cartão para **In QA**.

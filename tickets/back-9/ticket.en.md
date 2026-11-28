@@ -78,7 +78,7 @@ npm run db:migrate
 psql "$DATABASE_URL" -c "select * from addresses order by id"
 ```
 
-Then open **Account** on the site, signed in as `maya.thompson@example.com` (password `cartworks-demo`): her two addresses are there, as before.
+Then open **Profile and addresses** on the site (in the account menu at the top), signed in as `maya.thompson@example.com` (password `cartworks-demo`): her two addresses are there, as before.
 
 ## Acceptance criteria
 

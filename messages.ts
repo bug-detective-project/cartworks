@@ -50,7 +50,7 @@ export const messages: Record<Language, Messages> = {
         type === 'build'
           ? 'Gate 2 failed: the ticket is not delivered yet. Part of what it asks for is still missing or does not work.'
           : type === 'refactor'
-            ? 'Gate 2 failed: the refactoring is not there yet. As far as the tests see, the behavior is intact, but the code has not reached the goal of the ticket.'
+            ? 'Gate 2 failed: the refactoring is not there yet. Either the behavior changed or the code has not reached the goal of the ticket; the tests below say which.'
             : 'Gate 2 failed: the reported bug is still unresolved. The app still shows the behavior described in the ticket.',
       timeout: (seconds) =>
         `Timeout: QA exceeded the time limit of ${seconds} seconds, possibly because of a hang or infinite loop.`,
@@ -87,7 +87,7 @@ export const messages: Record<Language, Messages> = {
         type === 'build'
           ? 'Gate 2 falhou: o ticket ainda não foi entregue. Parte do que ele pede ainda falta ou não funciona.'
           : type === 'refactor'
-            ? 'Gate 2 falhou: a refatoração ainda não chegou lá. Até onde os testes veem, o comportamento está intacto, mas o código não atingiu a meta do ticket.'
+            ? 'Gate 2 falhou: a refatoração ainda não chegou lá. Ou o comportamento mudou, ou o código não atingiu a meta do ticket; os testes abaixo dizem qual.'
             : 'Gate 2 falhou: o bug reportado ainda não foi resolvido. A aplicação ainda apresenta o comportamento descrito no ticket.',
       timeout: (seconds) =>
         `Timeout: o QA excedeu o limite de ${seconds} segundos, possivelmente por causa de um travamento ou loop infinito.`,

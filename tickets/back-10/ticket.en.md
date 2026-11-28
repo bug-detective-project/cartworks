@@ -42,7 +42,7 @@ Please build it. Daniel and I wrote down what we agreed, below. It is short, and
 | Case | Answer |
 | --- | --- |
 | Nobody is signed in | **401** |
-| The order is not this customer's | **404**, as for an order that does not exist |
+| The order is not this customer's (the shop's team included) | **404**, as for an order that does not exist |
 | The order was not delivered yet | **409**, with an `error` the customer can read |
 | More than 30 days since the delivery | **409**, with an `error` that says the 30 days |
 | Otherwise | **201**, the request: `status` `requested`, `requestedOn` today, `decidedOn` null, its `items` and its `refundCents` |

@@ -27,7 +27,7 @@ The reference had to decide these. None of them was in the card.
 
 ## Compare with your solution
 
-- Did you answer 403 to another customer? It says the order exists. Everywhere else this API answers 404 (CW-203 was about that).
+- Did you answer 403 to another customer? It says the order exists. Everywhere else this API answers 404 for an order that is not yours.
 - Did you count the 30 days with `Date` and milliseconds? The shop has its own calendar (`today()`, `daysBetween`): a server in another time zone, or a night when the clocks change, moves your window by a day.
 - Did you compare the quantity only with what was bought? Ask for the same cup twice, in two requests.
 - Did you skip the limit of what was paid? Buy two French presses and send them back one at a time.

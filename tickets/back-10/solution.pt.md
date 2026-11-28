@@ -55,8 +55,8 @@
    - O `wanted` é um `Map` montado a partir do corpo, somando as quantidades de uma linha que vem mais de uma vez.
    - A trava na linha do pedido faz duas devoluções das mesmas unidades esperarem uma pela outra: a segunda lê o que a primeira já segura.
 4. **Salve a devolução** com `status: 'requested'`, `requestedOn: today()`, `decidedOn: null` e `refundCents: requestRefundCents(order, lines, promised)`, em que `promised` é a soma do `refundCents` das devoluções do pedido que não foram recusadas. Depois um `ReturnItem` por linha.
-5. **Teste os casos** do card e do comentário da Nora com `curl`, e o botão na página do pedido. `npm run db:reset` entre as tentativas.
+5. **Teste os casos** do cartão e do comentário da Nora com `curl`, e o botão na página do pedido. `npm run db:reset` entre as tentativas.
 
 A referência também acrescenta um teste de regressão, `server/src/routes/returnRequest.test.ts`: a devolução e os 2119 por uma xícara, as recusas (não entregue, o 31º dia, mais do que foi comprado, um item de outro pedido, outro cliente, um motivo só de espaços), uma devolução recusada que não segura nada, duas devoluções chegando juntas, o limite do que foi pago, e a aprovação que devolve o estoque.
 
-Depois rode `npm test` e mova o card para **In QA**.
+Depois rode `npm test` e mova o cartão para **In QA**.

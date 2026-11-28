@@ -12,7 +12,7 @@ The code change is small. The part that deserves the care is the rows that were 
 
 ## Compare with your solution
 
-- Did you change the first migration instead of adding one? `npm run db:reset` works and `npm run db:migrate` says "nothing to migrate" on every database that already exists. A migration that ran is history. (In CW-208 the first migration was corrected because the shop is rebuilt from zero there. Here the ticket is the data that exists.)
+- Did you change the first migration instead of adding one? `npm run db:reset` works and `npm run db:migrate` says "nothing to migrate" on every database that already exists. A migration that ran is history. Correcting the first migration is fine only while every database is still rebuilt from zero; here the ticket is the data that exists.
 - Did you add the columns as `NOT NULL DEFAULT ''`? It runs, and every row the fill misses keeps an empty street that looks like data. Optional first, required after the fill, makes the database tell you if a row was missed.
 - Did you split in SQL (`split_part`, `regexp_split_to_array`)? A good choice on a big table: one statement, no row-by-row traffic. Check the two things the function in TypeScript got for free: three parts or four, and the spaces to spare.
 - Did you call `splitAddressLine` from the migration, as the reference does? It is the shortest road, with a price: if someone changes that function next year, this migration changes meaning. Teams that worry about it copy the function into the migration file, frozen.

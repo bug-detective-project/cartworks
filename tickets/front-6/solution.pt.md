@@ -60,4 +60,4 @@
 
 A referência também acrescenta um teste do hook, `client/src/hooks/useCouponShared.test.tsx`: aplicar, recusar com as palavras do servidor, recusar um código vazio sem requisição, remover e o indicador de pendência.
 
-Depois rode `npm test`, teste WELCOME10 e COZY15 nas três telas e mova o card para **In QA**.
+Depois rode `npm test`, teste WELCOME10 e COZY15 nas três telas e mova o cartão para **In QA**.

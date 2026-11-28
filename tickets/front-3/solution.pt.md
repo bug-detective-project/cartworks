@@ -29,4 +29,4 @@
 
 A referência também acrescenta um teste de regressão, `client/src/reviewMarkup.test.tsx`: marcação aparece como foi digitada e não cria elemento, o negrito continua funcionando, marcação dentro do negrito é texto, e um `**` solto fica como está.
 
-Depois rode `npm test`, publique de novo a avaliação do ticket e mova o card para **In QA**.
+Depois rode `npm test`, publique de novo a avaliação do ticket e mova o cartão para **In QA**.

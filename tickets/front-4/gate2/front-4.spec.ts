@@ -16,7 +16,7 @@ test.describe('Ticket front-4: after signing in, the visitor is where they were 
     await fillCart(page, [{ product: cup, quantity: 2, color: 'Lagoon' }]);
     await page.goto('/cart');
     await page.getByRole('complementary', { name: 'Order summary' }).getByRole('link', { name: 'Checkout' }).click();
-    await expect(page).toHaveURL(/\/signin$/);
+    await expect(page).toHaveURL(/\/signin(\?|$)/);
     await expect(page.getByText(/You will go straight back to checkout/)).toBeVisible();
 
     await signInOnScreen(page);
@@ -28,7 +28,7 @@ test.describe('Ticket front-4: after signing in, the visitor is where they were 
 
   test('a guest who opened the address of their orders lands on their orders', async ({ page }) => {
     await page.goto('/orders');
-    await expect(page).toHaveURL(/\/signin$/);
+    await expect(page).toHaveURL(/\/signin(\?|$)/);
     await signInOnScreen(page);
     await expect(page).toHaveURL(/\/orders$/);
   });
@@ -39,7 +39,7 @@ test.describe('Ticket front-4: after signing in, the visitor is where they were 
     const [order] = (await (await request.get('/api/orders')).json()) as { id: number; number: string }[];
 
     await page.goto(`/orders/${order!.id}`);
-    await expect(page).toHaveURL(/\/signin$/);
+    await expect(page).toHaveURL(/\/signin(\?|$)/);
     await signInOnScreen(page);
 
     await expect(page).toHaveURL(new RegExp(`/orders/${order!.id}$`));

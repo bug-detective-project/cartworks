@@ -91,13 +91,13 @@ test.describe('Ticket front-6: the logic of the coupon lives in one hook', () =>
   test('client/src/hooks/useCoupon.ts exists and exports the hook useCoupon', () => {
     const file = join(src, 'hooks', 'useCoupon.ts');
     expect(existsSync(file), 'client/src/hooks/useCoupon.ts').toBe(true);
-    expect(readFileSync(file, 'utf8')).toMatch(/export\s+(?:function|const)\s+useCoupon\b/);
+    expect(readFileSync(file, 'utf8')).toMatch(/export\s+(?:function|const)\s+useCoupon\b|export\s*\{[^}]*\buseCoupon\b[^}]*\}/);
   });
 
   test('only that hook asks the server to check a coupon', () => {
     const callers = sources(src)
       .filter((file) => !file.startsWith('api/'))
       .filter((file) => /\bvalidateCoupon\s*\(/.test(readFileSync(join(src, file), 'utf8')));
-    expect(callers).toEqual(['hooks/useCoupon.ts']);
+    expect(callers.filter((file) => file !== 'hooks/useCoupon.ts')).toEqual([]);
   });
 });

@@ -32,7 +32,7 @@ No terminal do VS Code, com o app rodando:
 curl -i -H 'Content-Type: application/json' -d '{"name":"   ","email":"someone@example.com","password":"long-enough-1"}' http://localhost:3001/api/auth/register
 ```
 
-Depois entre como `daniel@alderandfinch.example` (senha `cartworks-demo`) e abra **Admin**, **People**.
+Depois entre como `daniel@alderandfinch.example` (senha `cartworks-demo`) e abra **Admin**, **People and roles**.
 
 Dá também para olhar o que foi gravado:
 
@@ -46,7 +46,7 @@ psql "$DATABASE_URL" -c "select id, email, name from users order by id desc limi
 
 ## Resultado atual
 
-- A requisição responde 201 com uma conta cujo nome é "Customer". A conta existe, logada, e aparece em People como "Customer".
+- A requisição responde 201 com uma conta cujo nome é "Customer". A conta existe, logada, e aparece em People and roles como "Customer".
 
 ## Critérios de aceite
 

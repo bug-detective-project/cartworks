@@ -20,7 +20,7 @@ Ontem abri **People and roles** no admin da loja e encontrei um cliente listado 
 
 Voltei a conta para Customer e escrevi para a pessoa. Ele respondeu, meio sem graça: é desenvolvedor, ficou curioso e "acrescentou um campo na requisição que a página do perfil envia". Foi só isso. Ele diz que não mudou nada na loja, e os pedidos batem, mas por algumas horas um estranho pôde mudar preços, cancelar pedidos e ler os dados de todos os clientes.
 
-A página do perfil deixa o cliente mudar três coisas: nome, e-mail e telefone. Nada mais numa conta é do cliente para mudar.
+A página do perfil deixa o cliente mudar três coisas: nome, e-mail e telefone. O cliente não pode mudar mais nada numa conta.
 
 ## Passos para reproduzir
 

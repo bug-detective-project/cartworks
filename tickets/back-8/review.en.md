@@ -21,6 +21,6 @@ Somebody had already "fixed" this once, at the place where it showed. Here is th
 - Did you only change the text ("Customer" to "Guest", or to the email)? The same repair as before, with another word.
 - Did you add the check in the route and leave the column nullable and the three `?? 'Customer'`? Gate 2 passes, and the ticket's cause is closed for this route. The schema still says an account may have no name, and the code still plans for it.
 - Did you change the entity and not the migration? `npm test` tells you: a test compares what the entities describe with what the migrations build.
-- Did you tighten the contract with a `pattern` on `name` and leave the route as it was? The validator now answers in its own words ("must match pattern…"), and the route still trusts whatever gets past it. Both layers are fine; the route's own check is the one the screens were written for.
+- Did you tighten the contract with a `pattern` on `name` and leave the route as it was? The validator now answers with its one general message ("This is not a valid value"), and the route still trusts whatever gets past it. Both layers are fine; the route's own check is the one the screens were written for.
 - Did you fix the form on the site? It was never broken.
 - Did you think about the accounts that already have no name? Here the database is rebuilt, so there are none. In production that question comes before the `NOT NULL`: ask the people for a name at their next sign-in, or fill it from somewhere honest. "Customer" is not a name.

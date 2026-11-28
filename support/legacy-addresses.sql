@@ -57,5 +57,5 @@ INSERT INTO "addresses" ("user_id", "label", "line", "is_default") VALUES ((SELE
 INSERT INTO "addresses" ("user_id", "label", "line", "is_default") VALUES ((SELECT "id" FROM "users" WHERE "email" = 'hannah.lee@example.com'), 'Home', '31 Biltmore Ave, Unit 5, Asheville, NC 28801', false);
 INSERT INTO "addresses" ("user_id", "label", "line", "is_default") VALUES ((SELECT "id" FROM "users" WHERE "email" = 'hannah.lee@example.com'), 'Studio', '1200 E. Main St, Durham, NC 27701-4421', true);
 INSERT INTO "addresses" ("user_id", "label", "line", "is_default") VALUES ((SELECT "id" FROM "users" WHERE "email" = 'marcus.osei@example.com'), 'Cabin', '  9  Elk Mountain Rd ,  Unit  2 ,  Weaverville ,  NC   28787 ', true);
-INSERT INTO "addresses" ("user_id", "label", "line", "is_default") VALUES ((SELECT "id" FROM "users" WHERE "email" = 'marcus.osei@example.com'), 'Shop', ' 140 Tunnel Rd,Asheville,  NC 28805', false);
+INSERT INTO "addresses" ("user_id", "label", "line", "is_default") VALUES ((SELECT "id" FROM "users" WHERE "email" = 'marcus.osei@example.com'), 'Shop', ' 140 Tunnel Rd ,  Asheville,  NC 28805', false);
 INSERT INTO "addresses" ("user_id", "label", "line", "is_default") VALUES ((SELECT "id" FROM "users" WHERE "email" = 'elena.ruiz@example.com'), 'Home', '76 Main St, Black Mountain, NC 28711', true);

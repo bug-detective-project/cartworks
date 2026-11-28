@@ -36,7 +36,7 @@
    ```
 
    Nothing iterates over the body any more. A field that is not one of the three is never looked at.
-4. **Check the other side.** Roles still change through `PATCH /api/admin/users/:id`, which only the owner may call.
+4. **Check the other side.** Roles still change through `PUT /api/admin/users/:id/role`, which only the owner may call.
 
 The reference also adds a regression test, `server/src/routes/profileRole.test.ts`: a role in the request changes nothing and the admin stays closed, an id and a password hash are not taken either, and name, e-mail and phone still change.
 

@@ -38,4 +38,4 @@ Só a transação já acaba com o bug (um erro desfaz tudo). Conferir primeiro e
 
 A referência também acrescenta um teste de regressão, `server/src/routes/orderAllOrNothing.test.ts`: nada é gravado e nenhum estoque é baixado quando um item seguinte esgotou ou quando o único item está esgotado, dois pedidos das últimas unidades dão um 201 e um 409, e um pedido bom grava as linhas e baixa o estoque.
 
-Depois rode `npm test`, repita os comandos `curl` depois de `npm run db:reset` e mova o card para **In QA**.
+Depois rode `npm test`, repita os comandos `curl` depois de `npm run db:reset` e mova o cartão para **In QA**.

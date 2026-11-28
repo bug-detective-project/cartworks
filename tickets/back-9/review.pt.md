@@ -12,7 +12,7 @@ A mudança no código é pequena. A parte que merece o cuidado são as linhas qu
 
 ## Compare com a sua solução
 
-- Você alterou a primeira migração em vez de acrescentar uma? O `npm run db:reset` funciona e o `npm run db:migrate` diz "nothing to migrate" em todo banco que já existe. Migração que rodou é história. (No CW-208 a primeira migração foi corrigida porque lá a loja é reconstruída do zero. Aqui o ticket são os dados que existem.)
+- Você alterou a primeira migração em vez de acrescentar uma? O `npm run db:reset` funciona e o `npm run db:migrate` diz "nothing to migrate" em todo banco que já existe. Migração que rodou é história. Corrigir a primeira migração só serve enquanto todo banco ainda é reconstruído do zero; aqui o ticket são os dados que existem.
 - Você acrescentou as colunas como `NOT NULL DEFAULT ''`? Roda, e toda linha que o preenchimento pular fica com uma rua vazia que parece dado. Opcional primeiro, obrigatória depois do preenchimento, faz o banco avisar se uma linha ficou para trás.
 - Você separou em SQL (`split_part`, `regexp_split_to_array`)? Boa escolha numa tabela grande: um comando, sem tráfego linha a linha. Confira as duas coisas que a função em TypeScript já dava de graça: três partes ou quatro, e os espaços sobrando.
 - Você chamou o `splitAddressLine` de dentro da migração, como a referência? É o caminho mais curto, com um preço: se alguém mudar essa função no ano que vem, esta migração muda de sentido. Times que se preocupam com isso copiam a função para dentro do arquivo da migração, congelada.

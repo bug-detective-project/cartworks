@@ -34,7 +34,7 @@ Um hook do React, `useCoupon`, em `client/src/hooks/useCoupon.ts`, que guarda tu
 | `apply(code)` | Confere o código com o servidor e o guarda no carrinho quando aceito |
 | `remove()` | Tira o cupom do carrinho e limpa a recusa |
 
-A gaveta, a página do carrinho e o checkout passam a usar o hook no lugar da própria cópia. Se chamam o hook direto ou por um componente que dividem, fica a seu critério.
+A gaveta, a página do carrinho e o checkout passam a usar o hook no lugar da própria cópia. Se chamam o hook direto ou por um componente que as três compartilham, fica a seu critério.
 
 ## Onde estão as cópias
 

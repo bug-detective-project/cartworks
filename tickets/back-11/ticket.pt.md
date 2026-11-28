@@ -39,7 +39,7 @@ curl -b jar http://localhost:3001/api/admin/summary
 curl -i -b jar -X PUT -H 'Content-Type: application/json' -d '{"currentPassword":"not-this-one","newPassword":"a-brand-new-password"}' http://localhost:3001/api/me/password
 ```
 
-No site: **Admin** mostra os números do dia no topo; **Account**, **Password** tem o formulário.
+No site: **Admin** mostra os números do dia no topo; **Profile and addresses** tem o formulário **Password**.
 
 ## Resultado esperado
 

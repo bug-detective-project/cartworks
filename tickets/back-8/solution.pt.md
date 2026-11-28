@@ -29,6 +29,6 @@
 
 A referência também acrescenta um teste de regressão, `server/src/routes/registerName.test.ts`: nomes de espaços, de um tab e de uma quebra de linha são recusados no campo e não criam nada, nenhuma conta gravada fica sem nome, ninguém é listado como "Customer", e um nome de verdade é guardado sem os espaços em volta.
 
-Depois rode `npm test`, repita o `curl` e mova o card para **In QA**.
+Depois rode `npm test`, repita o `curl` e mova o cartão para **In QA**.
 
-> A loja está na versão 1.0 e o banco dela é reconstruído a partir da primeira migração, por isso a coluna é corrigida ali. Numa loja com dados que não dá para reconstruir, a mudança seria uma migração **nova**, escrita depois de decidir o que fazer com as linhas que já estão sem nome. O CW-209 é exatamente sobre esse tipo de mudança.
+> A loja está na versão 1.0 e o banco dela é reconstruído a partir da primeira migração, por isso a coluna é corrigida ali. Numa loja com dados que não dá para reconstruir, a mudança seria uma migração **nova**, escrita depois de decidir o que fazer com as linhas que já estão sem nome.

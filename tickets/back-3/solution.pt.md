@@ -13,8 +13,8 @@
    router.get('/orders/:id', async (req, res) => {
      const user = currentUser(res);
      const order = await loadOrder(dataSource, Number(req.params.id));
-     // Um pedido é do cliente dele e da equipe. Para qualquer outro, ele não existe: a resposta
-     // nem conta que o número está em uso.
+     // An order is its customer's and the team's. For anyone else it does not exist: the answer
+     // does not even tell that the number is taken.
      if (!order || (order.userId !== user.id && user.role === 'customer')) {
        throw new NotFoundError('Order not found');
      }
@@ -26,4 +26,4 @@
 
 A referência também acrescenta um teste de regressão, `server/src/routes/orderOwner.test.ts`: um cliente abre o próprio pedido, recebe o mesmo 404 para o de outro cliente e para um que não existe, a equipe abre qualquer um, e a lista tem só os do cliente.
 
-Depois rode `npm test`, teste o endereço com outro número e mova o card para **In QA**.
+Depois rode `npm test`, teste o endereço com outro número e mova o cartão para **In QA**.

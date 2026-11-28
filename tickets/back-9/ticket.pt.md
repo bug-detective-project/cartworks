@@ -6,7 +6,7 @@
 | Tipo de item | História |
 | Status | A fazer |
 | Prioridade | Média |
-| Relator | Nora Whitfield (Operações da loja) |
+| Relator | Nora Whitfield (Operação da loja) |
 | Trilha | Back-end |
 | Versão afetada | 1.0 |
 | Componente | API (banco de dados, endereços) |
@@ -78,7 +78,7 @@ npm run db:migrate
 psql "$DATABASE_URL" -c "select * from addresses order by id"
 ```
 
-Depois abra **Account** no site, logado como `maya.thompson@example.com` (senha `cartworks-demo`): os dois endereços dela estão lá, como antes.
+Depois abra **Profile and addresses** no site (no menu da conta, no topo), logado como `maya.thompson@example.com` (senha `cartworks-demo`): os dois endereços dela estão lá, como antes.
 
 ## Critérios de aceite
 

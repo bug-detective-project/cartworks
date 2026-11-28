@@ -36,4 +36,4 @@
 
 A referência também acrescenta um teste de regressão, `client/src/checkoutZip.test.tsx`: o erro de ZIP do servidor aparece no campo do ZIP, o endereço sai com os nomes do contrato, e os outros campos do endereço também mostram os seus erros.
 
-Depois rode `npm test`, teste o `99501` de novo e mova o card para **In QA**.
+Depois rode `npm test`, teste o `99501` de novo e mova o cartão para **In QA**.

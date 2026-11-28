@@ -28,4 +28,4 @@ O `persistCart` já deixa de gravar um valor que já está guardado, então a ab
 
 A referência também acrescenta um teste de regressão, `client/src/store/cartTabs.test.ts`: uma mudança vinda de outra aba substitui o carrinho desta e a mudança seguinte a mantém, um carrinho esvaziado é acompanhado, outras chaves são ignoradas e nada é gravado de volta.
 
-Depois rode `npm test`, teste as duas abas de novo e mova o card para **In QA**.
+Depois rode `npm test`, teste as duas abas de novo e mova o cartão para **In QA**.

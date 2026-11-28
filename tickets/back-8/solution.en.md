@@ -31,4 +31,4 @@ The reference also adds a regression test, `server/src/routes/registerName.test.
 
 Then run `npm test`, repeat the `curl`, and move the card to **In QA**.
 
-> The shop is at version 1.0 and its database is rebuilt from the first migration, which is why the column is corrected there. In a shop with data you cannot rebuild, the change would be a **new** migration, written after deciding what to do with the rows that already have no name. CW-209 is about exactly that kind of change.
+> The shop is at version 1.0 and its database is rebuilt from the first migration, which is why the column is corrected there. In a shop with data you cannot rebuild, the change would be a **new** migration, written after deciding what to do with the rows that already have no name.

@@ -102,7 +102,7 @@ Each ticket branch is `main` + its `bug.patch` + its Jira card (`TICKET.en.md`, 
 - **One exception, written here on purpose:** a `refactor` ticket has no behavior to show, and `bd verify` needs its Gate 2 to fail before the refactoring. Its Gate 2 keeps the behavior tests and adds one check that reads the player's code (the folder comes in `QA_APP_DIR`), for exactly what the ticket's acceptance criteria state in words (decided by Pedro, 2026-11-28).
 - **A second one, for the same reason:** the ticket whose deliverable is how the data is stored (the address migration). The API answers the same before and after it, so its Gate 2 also reads the database of the run (`support/database.ts`, with the project's own `pg`): by the values each row holds, never by the names of the new columns, plus the one thing the card states literally, that the old column is gone.
 - An answer of the API is judged by `support/openapi.yaml` (`contractProblems`), a copy of main's contract, never by the contract file of the workspace.
-- Every run uses a fresh seed. Tests read expected values from the API instead of hard-coding them.
+- Every run uses a fresh seed. Tests read expected values from the API where the ticket does not fix them; a spec hard-codes a value only when its card states it (a refund of 2119, the parts of an old address).
 - Each test checks observable behavior, so any valid fix passes.
 
 ## License

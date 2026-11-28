@@ -21,6 +21,6 @@ Alguém já tinha "consertado" isto uma vez, no lugar onde aparecia. Aqui está 
 - Você só trocou o texto ("Customer" por "Guest", ou pelo e-mail)? É o mesmo reparo de antes, com outra palavra.
 - Você colocou a conferência na rota e deixou a coluna aceitando nulo e os três `?? 'Customer'`? O Gate 2 passa, e a causa do ticket está fechada para esta rota. O esquema continua dizendo que uma conta pode não ter nome, e o código continua se preparando para isso.
 - Você mudou a entidade e não a migração? O `npm test` avisa: um teste compara o que as entidades descrevem com o que as migrações constroem.
-- Você apertou o contrato com um `pattern` em `name` e deixou a rota como estava? O validador agora responde com as palavras dele ("must match pattern…"), e a rota continua confiando no que passar por ele. As duas camadas são boas; a conferência da própria rota é a que as telas foram escritas para mostrar.
+- Você apertou o contrato com um `pattern` em `name` e deixou a rota como estava? O validador agora responde com a única mensagem geral dele ("This is not a valid value"), e a rota continua confiando no que passar por ele. As duas camadas são boas; a conferência da própria rota é a que as telas foram escritas para mostrar.
 - Você consertou o formulário do site? Ele nunca esteve quebrado.
 - Você pensou nas contas que já estão sem nome? Aqui o banco é reconstruído, então não há nenhuma. Em produção essa pergunta vem antes do `NOT NULL`: pedir o nome à pessoa no próximo login, ou preencher a partir de algo honesto. "Customer" não é um nome.

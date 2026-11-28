@@ -26,7 +26,7 @@ test.describe('Ticket front-5: what the server refuses shows on the field it ref
     const reason = ((await answer.json()) as { fields: { zip: string } }).fields.zip;
     expect(reason, 'the server names the field zip').toBeTruthy();
 
-    await expect(page.getByText(reason)).toBeVisible();
+    await expect(page.getByText(reason).first()).toBeVisible();
     await expect(zip).toHaveAccessibleDescription(reason);
     await expect(zip).toHaveAttribute('aria-invalid', 'true');
     // The customer is still at the checkout, with what was typed.

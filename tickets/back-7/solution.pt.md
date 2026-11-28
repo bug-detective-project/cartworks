@@ -32,4 +32,4 @@
 
 A referência também acrescenta um teste de regressão, `server/src/routes/signOutSession.test.ts`: uma cópia do cookie feita antes de sair recebe 401, não sobra nada da sessão no Redis, a mesma conta em outro aparelho continua logada, e o navegador é avisado para esquecer o cookie.
 
-Depois rode `npm test`, repita os comandos `curl` e mova o card para **In QA**.
+Depois rode `npm test`, repita os comandos `curl` e mova o cartão para **In QA**.

@@ -16,7 +16,7 @@
 
 ## Descrição
 
-O **WELCOME10** dá 10% de desconto no primeiro pedido do cliente. Ele está marcado como "one per customer" no admin da loja, e a coluna Uses deveria ficar perto do número de clientes novos.
+O **WELCOME10** dá 10% de desconto no primeiro pedido do cliente. Ele está marcado como "one per customer" no admin da loja, e a coluna **Used** deveria ficar perto do número de clientes novos.
 
 Este mês ela mostra quase três vezes mais usos que clientes novos. Peguei um nome da lista: o mesmo cliente usou o WELCOME10 em quatro pedidos em duas semanas.
 
