@@ -1,0 +1,124 @@
+{
+  "client": {
+    "name": "Alder & Finch",
+    "about": "A Alder & Finch é uma loja de utensílios de cozinha e casa em Asheville, na Carolina do Norte. Começou como uma loja na Lexington Avenue e hoje vende pela internet a maior parte do que faz e seleciona, para clientes de todos os Estados Unidos: panelas, louças, itens de café e chá e coisas para a casa. O CartWorks é a loja online dela: a vitrine, o carrinho, cupons, checkout com Pay in 4, pedidos e devoluções, a conta do cliente e o admin em que a equipe trabalha o dia todo.",
+    "contacts": "Daniel Reyes (dono da loja), Nora Whitfield (operação da loja) e Leo Marchetti (atendimento ao cliente) reportam os tickets.",
+    "reporters": [
+      {
+        "name": "Daniel Reyes",
+        "role": "Dono da loja"
+      },
+      {
+        "name": "Nora Whitfield",
+        "role": "Operação da loja"
+      },
+      {
+        "name": "Leo Marchetti",
+        "role": "Atendimento ao cliente"
+      }
+    ]
+  },
+  "project": {
+    "name": "CartWorks",
+    "about": "A loja online de uma loja de utensílios de cozinha e casa: produtos com filtros, carrinho guardado no navegador, cupons, checkout à vista ou em quatro parcelas, pedidos, devoluções decididas pela equipe e um admin com papéis. A API é escrita a partir do contrato (OpenAPI); os dados ficam no PostgreSQL, e o Redis guarda as sessões e o cache de produtos.",
+    "stack": "React, Vite, Redux Toolkit, React Hook Form com Zod e CSS Modules; Node.js, Express, OpenAPI e TypeORM; PostgreSQL e Redis",
+    "skills": [
+      "Estado global e compartilhado",
+      "Reaproveitamento de lógica",
+      "Formulários e validação",
+      "Armazenamento no navegador",
+      "Segurança no navegador",
+      "Fluxo de autenticação na interface",
+      "Transações",
+      "Autenticação e sessão",
+      "Autorização e permissões",
+      "Cache",
+      "Fechar a classe do bug",
+      "Datas, números e texto"
+    ]
+  },
+  "messages": {
+    "welcome": {
+      "subject": "Boas-vindas ao projeto CartWorks!",
+      "body": "Oi, e boas-vindas!\n\nSou a Rafaela, gerente de engenharia aqui. Você está entrando no **CartWorks**, a loja online que construímos para a **Alder & Finch**, uma loja de utensílios de cozinha e casa em Asheville, na Carolina do Norte. O Daniel, o dono, acompanha os números de cada dia; a Nora cuida dos pedidos; e o Leo responde aos clientes. Quando algo dá errado na loja, um dos três fica sabendo primeiro, quase sempre por um cliente.\n\nVeja como trabalhamos:\n\n- Seus tickets aparecem no **Board**. Pegue um por vez: arraste para **In Progress** quando começar e para **In QA** quando achar que terminou. A maioria dos tickets são bugs para consertar; dois pedem para construir algo que falta, e um pede para reorganizar o código sem mudar o que ele faz.\n- O código fica no container do seu workspace. **Open in VS Code** conecta o seu editor a ele, com Node, o terminal e o depurador já configurados. Rode `npm run dev` no terminal do VS Code e use **Open app in browser** para testar a loja.\n- Este projeto tem dois serviços rodando ao lado do seu workspace: um banco **PostgreSQL** e um **Redis**, que guarda as sessões e um cache dos produtos. O Dashboard mostra se eles estão prontos. Para olhar dentro, rode `psql \"$DATABASE_URL\"` ou `redis-cli -u \"$REDIS_URL\"` no terminal do VS Code, e `npm run db:reset` traz a loja de exemplo de volta, e esvazia o Redis, sempre que você quiser começar do zero.\n- Toda conta de exemplo entra com a senha `cartworks-demo`: `maya.thompson@example.com` é uma cliente com pedidos, `nora@alderandfinch.example` é da equipe da loja e `daniel@alderandfinch.example` é o dono.\n- A API é escrita **a partir do contrato**: o `server/openapi.yaml` diz como é cada requisição e cada resposta, e o servidor confere cada requisição com ele. Dinheiro é sempre centavos inteiros; só a tela transforma em dólares. Se algo disso for novidade para você, leia o `README.md` primeiro: ele diz onde mora cada tipo de código.\n- O QA roda primeiro os testes do projeto e depois confere o ticket em si. Se algo falhar, o card volta com anotações.\n- Travou? Mande mensagem para a **Priya** pelo ticket. Ela aponta o caminho, uma dica por vez.\n\nQuando estiver pronto, clique em **Get next assignment**. Escolhi um bom primeiro para você.\n\nRafaela"
+    },
+    "assignments": {
+      "front-1": {
+        "subject": "Novo ticket: CW-101",
+        "body": "Uma cliente escreveu que o botão do carrinho lá em cima mostrava 3 enquanto a página do carrinho dizia 4. O Leo conferiu no computador dele e viu a mesma coisa.\n\nDois lugares da loja estão contando o mesmo carrinho. Descubra por que eles discordam."
+      },
+      "front-2": {
+        "subject": "Novo ticket: CW-102",
+        "body": "Clientes que deixam a loja aberta em duas abas estão perdendo itens: adicionam uma panela numa aba, uma xícara na outra, e no checkout um dos dois sumiu.\n\nO Leo consegue reproduzir sempre, com duas abas lado a lado."
+      },
+      "front-3": {
+        "subject": "Novo ticket: CW-103",
+        "body": "Alguém publicou uma avaliação com um pedaço de HTML, e a página do produto mostrou uma imagem quebrada onde deveria estar o texto. O Daniel quer saber o que mais uma avaliação conseguiria fazer naquela página.\n\nAvaliações são texto puro. A única coisa que o cliente pode usar é **negrito**."
+      },
+      "front-4": {
+        "subject": "Novo ticket: CW-104",
+        "body": "Um visitante enche o carrinho, clica em Checkout, entra na conta e cai na página inicial. A mensagem da tela de login até promete o checkout.\n\nA Nora diz que os clientes acham que o carrinho se perdeu e vão embora."
+      },
+      "front-5": {
+        "subject": "Novo ticket: CW-105",
+        "body": "Quando o cliente digita um ZIP code que a loja não atende, o pedido é recusado e o checkout não mostra nada: nenhuma mensagem, nenhum campo marcado. Ele clica em Place order de novo e de novo.\n\nO servidor responde com o motivo. Siga a resposta até a tela."
+      },
+      "front-6": {
+        "subject": "Novo ticket: CW-106",
+        "body": "A gaveta do carrinho, a página do carrinho e o checkout têm cada um a sua cópia da lógica de cupom: aplicar, remover, mostrar a recusa. Toda mudança em cupom precisa ser feita três vezes, e uma delas sempre é esquecida.\n\nEste não é um bug: o ticket pede para juntar as três sem mudar o que o cliente vê."
+      },
+      "back-1": {
+        "subject": "Novo ticket: CW-201",
+        "body": "Uma cliente usou o WELCOME10, o cupom do primeiro pedido, no segundo pedido. E no terceiro. O Daniel descobriu pelos números do mês.\n\nO cupom é conferido em mais de um lugar. Garanta que nenhum deles deixe passar."
+      },
+      "back-2": {
+        "subject": "Novo ticket: CW-202",
+        "body": "Uma cliente que paga em quatro parcelas fez a conta e nos escreveu: as quatro parcelas do pedido dela somam um centavo a menos que o total. A Nora encontrou mais pedidos assim.\n\nUm centavo é pouco, e os livros ainda precisam fechar."
+      },
+      "back-3": {
+        "subject": "Novo ticket: CW-203",
+        "body": "Uma cliente trocou o número no fim do endereço do pedido dela, por curiosidade, e viu o pedido de outra pessoa: nome, endereço, itens.\n\nÉ o tipo de coisa que vira notícia. Trate como urgente."
+      },
+      "back-4": {
+        "subject": "Novo ticket: CW-204",
+        "body": "Uma conta de cliente apareceu ontem no admin da loja. Ninguém da equipe deu esse acesso. O Daniel tirou o papel na mão e quer saber como ele foi parar ali.\n\nComece pelo que um cliente consegue enviar sobre a própria conta."
+      },
+      "back-5": {
+        "subject": "Novo ticket: CW-205",
+        "body": "A Nora encontrou pedidos sem nenhum item, e estoque que baixou por pedidos que foram recusados. Acontece quando o carrinho tem algo que esgotou enquanto o cliente estava no checkout.\n\nUm pedido tem que ser gravado inteiro, ou não ser gravado."
+      },
+      "back-6": {
+        "subject": "Novo ticket: CW-206",
+        "body": "O Daniel baixou o preço do bule para o fim de semana e a loja continuou mostrando o antigo. Alguns minutos depois mudou sozinho.\n\nPreço que depende de sorte é um problema em dia de promoção."
+      },
+      "back-7": {
+        "subject": "Novo ticket: CW-207",
+        "body": "Uma cliente saiu da conta num computador compartilhado da biblioteca. A pessoa seguinte apertou Voltar, e uma requisição que ainda estava aberta em outra aba funcionou como se ela estivesse logada.\n\nSair tem que encerrar a sessão de verdade."
+      },
+      "back-8": {
+        "subject": "Novo ticket: CW-208",
+        "body": "Há contas chamadas \"Customer\" na lista de pessoas, nos pedidos e nas avaliações. Ninguém escolheu esse nome. O Leo não consegue diferenciar uma da outra quando escrevem para o suporte.\n\nAlguém já deixou as telas com boa aparência. Ache onde o dado errado nasce."
+      },
+      "back-9": {
+        "subject": "Novo ticket: CW-209",
+        "body": "Os endereços são guardados como uma linha de texto, e toda tela desmonta essa linha de novo para mostrar rua, cidade e ZIP. A Nora precisa filtrar pedidos por cidade e estado, e uma linha de texto não serve.\n\nEste ticket pede para mudar como os endereços são guardados, sem perder nenhum dos que já existem."
+      },
+      "back-10": {
+        "subject": "Novo ticket: CW-210",
+        "body": "Os clientes pedem devolução por e-mail, e o Leo digita cada caso numa planilha. As telas estão prontas: o botão no pedido, o diálogo, a decisão da equipe no admin. O pedido de devolução em si nunca foi construído no servidor.\n\nO ticket traz uma especificação curta. Nem todo caso está escrito nela: pense no que uma loja esperaria."
+      },
+      "back-11": {
+        "subject": "Novo ticket: CW-211",
+        "body": "O parceiro que está construindo o nosso app de celular escreveu que duas respostas da API não são o que o contrato diz: um valor vem em outro formato, e uma recusa vem como sucesso. O código deles é gerado a partir do contrato, então quebra.\n\nO contrato é a promessa. Faça o servidor cumprir."
+      }
+    },
+    "completion": {
+      "subject": "CartWorks: projeto concluído!",
+      "body": "Você concluiu toda a trilha {{track}} do CartWorks, então este projeto está feito da sua parte. O Daniel diz que o último fim de semana foi a primeira promoção sem surpresa nos números, e a Nora e o Leo também agradecem.\n\nVocê pode continuar com as outras trilhas do CartWorks quando quiser. Novos projetos também estão a caminho.\n\nObrigada pelo esforço.\n\nRafaela"
+    },
+    "trackCompletion": {
+      "subject": "A trilha {{track}} está concluída!",
+      "body": "Você fechou todos os tickets {{track}} do CartWorks. O Leo percebeu: a caixa de entrada dele está calma há uma semana.\n\nObrigada pelo esforço.\n\nRafaela"
+    }
+  }
+}

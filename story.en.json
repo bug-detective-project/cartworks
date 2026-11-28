@@ -1,0 +1,124 @@
+{
+  "client": {
+    "name": "Alder & Finch",
+    "about": "Alder & Finch is a kitchen and home goods store in Asheville, North Carolina. It started as one shop on Lexington Avenue and now sells most of what it makes and curates online, to customers all over the United States: cookware, tableware, coffee and tea gear, and things for the home. CartWorks is its online shop: the shop window, the cart, coupons, checkout with Pay in 4, orders and returns, the customer's account, and the store admin the team works in all day.",
+    "contacts": "Daniel Reyes (owner), Nora Whitfield (store operations) and Leo Marchetti (customer support) report the tickets.",
+    "reporters": [
+      {
+        "name": "Daniel Reyes",
+        "role": "Owner"
+      },
+      {
+        "name": "Nora Whitfield",
+        "role": "Store operations"
+      },
+      {
+        "name": "Leo Marchetti",
+        "role": "Customer support"
+      }
+    ]
+  },
+  "project": {
+    "name": "CartWorks",
+    "about": "The online shop of a kitchen and home goods store: products with filters, a cart kept in the browser, coupons, checkout in full or in four payments, orders, returns decided by the team, and a store admin with roles. The API is written contract first (OpenAPI); the data lives in PostgreSQL, and Redis holds the sessions and the product cache.",
+    "stack": "React, Vite, Redux Toolkit, React Hook Form with Zod and CSS Modules; Node.js, Express, OpenAPI and TypeORM; PostgreSQL and Redis",
+    "skills": [
+      "Global and shared state",
+      "Reusing logic",
+      "Forms and validation",
+      "Browser storage",
+      "Browser security",
+      "Authentication flow in the UI",
+      "Transactions",
+      "Authentication and sessions",
+      "Authorization and permissions",
+      "Caching",
+      "Closing the class of the bug",
+      "Dates, numbers and text"
+    ]
+  },
+  "messages": {
+    "welcome": {
+      "subject": "Welcome to the CartWorks project!",
+      "body": "Hi, and welcome aboard!\n\nI'm Rafaela, the engineering manager here. You're joining **CartWorks**, the online shop we build for **Alder & Finch**, a kitchen and home goods store in Asheville, North Carolina. Daniel, the owner, watches the numbers of every day; Nora runs the orders; and Leo answers the customers. When something is wrong in the shop, one of the three hears about it first, usually from a customer.\n\nHere's how we work:\n\n- Your tickets show up on the **Board**. Take one at a time: drag it to **In Progress** when you start, and to **In QA** when you think it's done. Most tickets are bugs to fix; two ask you to build something that is missing, and one asks you to reorganize code without changing what it does.\n- The code lives in your workspace container. **Open in VS Code** attaches your editor to it, with Node, the terminal and the debugger already set up. Run `npm run dev` in the VS Code terminal and use **Open app in browser** to try the shop.\n- This project has two services running next to your workspace: a **PostgreSQL** database and a **Redis**, which holds the sessions and a cache of the products. The Dashboard shows whether they are ready. To look inside, run `psql \"$DATABASE_URL\"` or `redis-cli -u \"$REDIS_URL\"` in the VS Code terminal, and `npm run db:reset` puts the sample shop back, and empties the Redis, whenever you want a clean start.\n- Every sample account signs in with the password `cartworks-demo`: `maya.thompson@example.com` is a customer with orders, `nora@alderandfinch.example` is on the shop's team, and `daniel@alderandfinch.example` is the owner.\n- The API is written **contract first**: `server/openapi.yaml` says what every request and every answer looks like, and the server checks each request against it. Money is whole cents everywhere; only a screen turns it into dollars. If any of this is new to you, read `README.md` first: it says where each kind of code lives.\n- QA runs the project tests first, then checks the ticket itself. If something fails, the card comes back with notes.\n- Stuck? Message **Priya** from the ticket. She'll point you in the right direction, one hint at a time.\n\nWhen you're ready, click **Get next assignment**. I picked a nice first one for you.\n\nRafaela"
+    },
+    "assignments": {
+      "front-1": {
+        "subject": "New ticket: CW-101",
+        "body": "A customer wrote that the cart button at the top said 3 while her cart page said 4. Leo checked on his own computer and saw the same.\n\nTwo places of the shop are counting the same cart. Find out why they disagree."
+      },
+      "front-2": {
+        "subject": "New ticket: CW-102",
+        "body": "Customers who keep the shop open in two tabs are losing items: they add a pot in one tab, a cup in the other, and at the checkout one of the two is gone.\n\nLeo can reproduce it every time with two tabs side by side."
+      },
+      "front-3": {
+        "subject": "New ticket: CW-103",
+        "body": "Someone posted a review with a piece of HTML in it, and the product page showed a broken image where the text should be. Daniel wants to know what else a review could do on that page.\n\nReviews are plain text. The only thing customers may use is **bold**."
+      },
+      "front-4": {
+        "subject": "New ticket: CW-104",
+        "body": "A guest fills the cart, clicks Checkout, signs in, and lands on the home page. The message on the sign-in screen even promises the checkout.\n\nNora says customers think the cart was lost and leave."
+      },
+      "front-5": {
+        "subject": "New ticket: CW-105",
+        "body": "When a customer types a ZIP code the shop does not deliver to, the order is refused and the checkout shows nothing: no message, no field marked. They click Place order again and again.\n\nThe server does answer with the reason. Follow it to the screen."
+      },
+      "front-6": {
+        "subject": "New ticket: CW-106",
+        "body": "The cart drawer, the cart page and the checkout each carry their own copy of the coupon logic: apply, remove, show the refusal. Every change to coupons has to be made three times, and one of them is always forgotten.\n\nThis one is not a bug: the ticket asks you to bring the three together without changing what the customer sees."
+      },
+      "back-1": {
+        "subject": "New ticket: CW-201",
+        "body": "A customer used WELCOME10, the coupon for a first order, on her second order. And on her third. Daniel found out from the monthly numbers.\n\nThe coupon is checked in more than one place. Make sure none of them lets it through."
+      },
+      "back-2": {
+        "subject": "New ticket: CW-202",
+        "body": "A customer paying in four installments did the math and wrote to us: the four payments on her order add up to one cent less than the total. Nora found more orders like hers.\n\nA cent is small, and the books still have to close."
+      },
+      "back-3": {
+        "subject": "New ticket: CW-203",
+        "body": "A customer changed the number at the end of the address of her order, out of curiosity, and saw someone else's order: name, address, items.\n\nThis is the kind of thing that ends up in the news. Treat it as urgent."
+      },
+      "back-4": {
+        "subject": "New ticket: CW-204",
+        "body": "A customer account showed up in the store admin yesterday. Nobody on the team gave it access. Daniel removed the role by hand and wants to know how it got there.\n\nStart with what a customer can send about their own account."
+      },
+      "back-5": {
+        "subject": "New ticket: CW-205",
+        "body": "Nora found orders with no items in them, and stock that went down for orders that were refused. It happens when a cart has something that sold out while the customer was at the checkout.\n\nAn order has to be saved whole, or not at all."
+      },
+      "back-6": {
+        "subject": "New ticket: CW-206",
+        "body": "Daniel lowered the price of the teapot for the weekend and the shop went on showing the old one. A few minutes later it changed by itself.\n\nPrices that depend on luck are a problem on a sale day."
+      },
+      "back-7": {
+        "subject": "New ticket: CW-207",
+        "body": "A customer signed out on a shared computer at the library. The next person pressed Back, and a request that was still open in another tab worked as if she were signed in.\n\nSigning out has to end the session for real."
+      },
+      "back-8": {
+        "subject": "New ticket: CW-208",
+        "body": "There are accounts called \"Customer\" in the people list, on orders and on reviews. Nobody chose that name. Leo cannot tell them apart when they write to support.\n\nSomebody already made the screens look fine. Find where the wrong data is born."
+      },
+      "back-9": {
+        "subject": "New ticket: CW-209",
+        "body": "Addresses are stored as one line of text, and every screen takes that line apart again to show street, city and ZIP. Nora needs to filter orders by city and state, and one line of text will not do.\n\nThis ticket asks you to change how addresses are stored, without losing a single one that is already there."
+      },
+      "back-10": {
+        "subject": "New ticket: CW-210",
+        "body": "Customers ask to return items by e-mail, and Leo types every case into a spreadsheet. The screens for it are ready: the button on the order, the dialog, the team's decision in the store admin. The request itself was never built on the server.\n\nThe ticket has a short specification. Not every case is written in it: think about what a shop would expect."
+      },
+      "back-11": {
+        "subject": "New ticket: CW-211",
+        "body": "The partner who is building our mobile app wrote that two answers of the API are not what the contract says: an amount comes in a different shape, and a refusal comes as a success. Their code is generated from the contract, so it breaks.\n\nThe contract is the promise. Make the server keep it."
+      }
+    },
+    "completion": {
+      "subject": "CartWorks: project done!",
+      "body": "You completed the whole {{track}} track of CartWorks, so this project is done on your side. Daniel says last weekend was the first sale with no surprise in the numbers, and Nora and Leo send their thanks too.\n\nYou can keep going with the other tracks of CartWorks whenever you like. New projects are on their way too.\n\nThanks for the effort.\n\nRafaela"
+    },
+    "trackCompletion": {
+      "subject": "The {{track}} track is done!",
+      "body": "You closed every {{track}} ticket of CartWorks. Leo noticed: his inbox has been quiet for a week.\n\nThanks for the effort.\n\nRafaela"
+    }
+  }
+}
