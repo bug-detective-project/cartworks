@@ -20,6 +20,15 @@ export async function isInitialized(dataSource: DataSource): Promise<boolean> {
 }
 
 /**
+ * Applies the migrations that were not applied yet, in order, and nothing else: the data stays.
+ * Gives the names of the ones it ran (none when the database was already up to date).
+ */
+export async function migrateDatabase(dataSource: DataSource): Promise<string[]> {
+  const applied = await dataSource.runMigrations();
+  return applied.map((migration) => migration.name);
+}
+
+/**
  * The shop as it comes: every table dropped, the migrations run from the first one, the sample
  * data written again, and the sessions and the product cache thrown away.
  */
