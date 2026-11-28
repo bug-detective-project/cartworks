@@ -1,0 +1,160 @@
+.pdp {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 40px;
+}
+.main {
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--sunken);
+}
+.main img,
+.thumbs img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.thumbs {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+.thumbs button {
+  overflow: hidden;
+  width: 76px;
+  aspect-ratio: 4 / 3;
+  padding: 0;
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: var(--sunken);
+  cursor: pointer;
+}
+.thumbs button[aria-pressed='true'] {
+  border-color: var(--brand);
+}
+.info {
+  display: grid;
+  gap: 16px;
+}
+.rating {
+  gap: 8px;
+  text-decoration: none;
+}
+.price {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.price s {
+  margin-left: 10px;
+  color: var(--muted);
+  font-size: 18px;
+  font-weight: 500;
+}
+.pay4 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px dashed var(--border-strong);
+  border-radius: 10px;
+  background: var(--raised);
+  font-size: 14px;
+}
+.color {
+  max-width: 220px;
+}
+.facts {
+  display: grid;
+  gap: 8px;
+  font-size: 14px;
+}
+.facts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.reviews {
+  display: grid;
+  grid-template-columns: 320px minmax(0, 1fr);
+  align-items: start;
+  gap: 32px;
+  margin-top: 48px;
+  scroll-margin-top: 90px;
+}
+.score {
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.03em;
+}
+.bars {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+}
+.bars div {
+  display: grid;
+  grid-template-columns: 16px 1fr 34px;
+  align-items: center;
+  gap: 8px;
+}
+.bars i {
+  position: relative;
+  overflow: hidden;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--sunken);
+}
+.bars i::after {
+  position: absolute;
+  inset: 0;
+  width: var(--w);
+  background: var(--star);
+  content: '';
+}
+.review {
+  display: grid;
+  gap: 6px;
+  padding: 18px 0;
+  border-top: 1px solid var(--border);
+}
+.review:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.review:last-child {
+  padding-bottom: 0;
+}
+.avatar {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--brand-soft);
+  color: var(--brand);
+  font-size: 12px;
+  font-weight: 700;
+}
+/* The line breaks of the customer are kept; a long word never widens the page. */
+.text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 767px) {
+  .pdp,
+  .reviews {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .reviews {
+    margin-top: 32px;
+  }
+}
