@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "Antes de mover qualquer coisa, coloque as três cópias lado a lado: o bloco em `CartDrawer.tsx`, em `CartPage.tsx` e em `CheckoutPage.tsx` que começa com duas chamadas de `useState` e termina em `removeCoupon`. Ignore os nomes (`couponError`, `promoError`, `codeError`; `checking`, `applying`, `sending`): o que cada cópia lê da store, o que guarda em estado e o que entrega para a marcação?",
+    "As três precisam das mesmas cinco coisas: o código do carrinho (`selectCouponCode`), uma mensagem de recusa, um indicador de pendência, uma função que aplica um código e uma que remove. Esse é o valor de retorno do hook. Crie `client/src/hooks/useCoupon.ts`, mova uma cópia da lógica para lá e faça o `apply` receber o código digitado como string, e não um evento de formulário, para o hook não saber nada de formulários.",
+    "Em cada tela, troque o bloco copiado por `const coupon = useCoupon();` e aponte a marcação para `coupon.code`, `coupon.error`, `coupon.pending`, `coupon.apply(...)` e `coupon.remove`. O `onSubmit` do formulário lê o campo e chama `coupon.apply(String(new FormData(event.currentTarget).get('code') ?? ''))`. Com as três prontas, procure `validateCoupon(` no client: o hook deve ser o único que chama. A marcação também está repetida três vezes; levá-la para um componente que usa o hook é um bom passo seguinte, e não é obrigatório."
+  ]
+}

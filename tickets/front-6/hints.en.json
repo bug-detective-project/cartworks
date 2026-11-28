@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "Before moving anything, put the three copies side by side: the block in `CartDrawer.tsx`, in `CartPage.tsx` and in `CheckoutPage.tsx` that starts with two `useState` calls and ends with `removeCoupon`. Ignore the names (`couponError`, `promoError`, `codeError`; `checking`, `applying`, `sending`): what does each copy read from the store, what does it keep in state, and what does it give to the markup?",
+    "All three need the same five things: the code in the cart (`selectCouponCode`), a refusal message, a pending flag, a function that applies a code and one that removes it. That is the return value of the hook. Create `client/src/hooks/useCoupon.ts`, move one copy of the logic into it, and have `apply` receive the typed code as a string instead of a form event, so the hook knows nothing about forms.",
+    "In each screen, replace the copied block with `const coupon = useCoupon();` and point the markup at `coupon.code`, `coupon.error`, `coupon.pending`, `coupon.apply(...)` and `coupon.remove`. The form's `onSubmit` reads the field and calls `coupon.apply(String(new FormData(event.currentTarget).get('code') ?? ''))`. When the three are done, search the client for `validateCoupon(`: the hook should be the only caller. The markup is repeated three times too; moving it into one component that uses the hook is a good next step, and not required."
+  ]
+}
