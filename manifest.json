@@ -1,0 +1,490 @@
+{
+  "format": "bug-detective-project",
+  "formatVersion": 1,
+  "project": {
+    "id": "cartworks",
+    "name": "CartWorks",
+    "difficulty": "intermediate",
+    "stack": {
+      "frontend": "React · Vite · Redux Toolkit",
+      "backend": "Node.js · Express · OpenAPI",
+      "database": "PostgreSQL · TypeORM · Redis"
+    },
+    "services": {
+      "db": {
+        "image": "postgres:17",
+        "memory": "256m",
+        "env": {
+          "POSTGRES_PASSWORD": "cartworks",
+          "POSTGRES_DB": "cartworks"
+        },
+        "variables": {
+          "DATABASE_URL": "postgres://postgres:cartworks@{{host}}:{{port}}/cartworks"
+        }
+      },
+      "cache": {
+        "image": "redis:8",
+        "memory": "128m",
+        "variables": {
+          "REDIS_URL": "redis://default:cartworks@{{host}}:{{port}}"
+        },
+        "args": [
+          "--requirepass",
+          "cartworks",
+          "--maxmemory",
+          "96mb",
+          "--maxmemory-policy",
+          "allkeys-lru"
+        ]
+      }
+    }
+  },
+  "version": "1.0.0",
+  "createdAt": "2026-11-28T18:22:47.371Z",
+  "tickets": {
+    "total": 17,
+    "front": 6,
+    "back": 11
+  },
+  "entries": [
+    {
+      "id": "front-1",
+      "track": "front",
+      "order": 1,
+      "branch": "front-1",
+      "tag": "front-1-v1.0.0",
+      "commit": "6cfb301dc988b3df58e4951979d2f13e4d118289",
+      "commitMessage": "CartWorks release front-1",
+      "codeDigest": "sha256:3748e0fbd9813f5fdcd314e0ecd31de6d6412ac86f77fbbdf245885594458313",
+      "codeFiles": 256,
+      "package": {
+        "path": "tickets/front-1",
+        "files": 72,
+        "digest": "sha256:e6a4e51eb0e41b7909cea597470548975ebaf545157dd2c7b73e09876def4125"
+      },
+      "type": "fix",
+      "skills": {
+        "en": [
+          "Global and shared state"
+        ],
+        "pt": [
+          "Estado global e compartilhado"
+        ]
+      }
+    },
+    {
+      "id": "front-2",
+      "track": "front",
+      "order": 2,
+      "branch": "front-2",
+      "tag": "front-2-v1.0.0",
+      "commit": "7b8307b060db97d6e29bee93a663f6ad0d8fb917",
+      "commitMessage": "CartWorks release front-2",
+      "codeDigest": "sha256:487304cc7edb3e416cb8aea245abec1fcb15bb13b16fb5715d58ce08a6806e72",
+      "codeFiles": 256,
+      "package": {
+        "path": "tickets/front-2",
+        "files": 72,
+        "digest": "sha256:d2d54b19e1e8a0d023c9261803be4094546f68cf8d8010ea5a88cc3bcd7ab2d0"
+      },
+      "type": "fix",
+      "skills": {
+        "en": [
+          "Browser storage",
+          "Global and shared state"
+        ],
+        "pt": [
+          "Armazenamento no navegador",
+          "Estado global e compartilhado"
+        ]
+      }
+    },
+    {
+      "id": "front-3",
+      "track": "front",
+      "order": 3,
+      "branch": "front-3",
+      "tag": "front-3-v1.0.0",
+      "commit": "b20f063b001e021c45054df239a306cf7c9ae754",
+      "commitMessage": "CartWorks release front-3",
+      "codeDigest": "sha256:ac42c53e7c01cac2c5903718817e07f0067b5f1eba9760c26319cf0753755d7a",
+      "codeFiles": 255,
+      "package": {
+        "path": "tickets/front-3",
+        "files": 72,
+        "digest": "sha256:9b455b6323679c222acf5a34cc04d8958e68e8174ef3924d1adbe6d1086d76a2"
+      },
+      "type": "fix",
+      "skills": {
+        "en": [
+          "Browser security"
+        ],
+        "pt": [
+          "Segurança no navegador"
+        ]
+      }
+    },
+    {
+      "id": "front-4",
+      "track": "front",
+      "order": 4,
+      "branch": "front-4",
+      "tag": "front-4-v1.0.0",
+      "commit": "2cbf352e8f6fd214911f43b44df6f33cfb1bd406",
+      "commitMessage": "CartWorks release front-4",
+      "codeDigest": "sha256:73ff51f271f47a5c0a2aa66156b725ac394e3ffcbb5051b8474e3785c3d414b8",
+      "codeFiles": 256,
+      "package": {
+        "path": "tickets/front-4",
+        "files": 72,
+        "digest": "sha256:4c0c8375ef82c3e0bb9363a9f3b51e5aaf6b5d2ef5ea4e1693d1d71eede96543"
+      },
+      "type": "fix",
+      "skills": {
+        "en": [
+          "Authentication flow in the UI"
+        ],
+        "pt": [
+          "Fluxo de autenticação na interface"
+        ]
+      }
+    },
+    {
+      "id": "front-5",
+      "track": "front",
+      "order": 5,
+      "branch": "front-5",
+      "tag": "front-5-v1.0.0",
+      "commit": "b77d3ce19169381de73a7dccba8f434c6d75bb0f",
+      "commitMessage": "CartWorks release front-5",
+      "codeDigest": "sha256:9bc13a41801222907e6110c9ae44be3c3e8e04ae707f0e57bbbe2eff7a41ce7f",
+      "codeFiles": 256,
+      "package": {
+        "path": "tickets/front-5",
+        "files": 72,
+        "digest": "sha256:9b5cb447b9abd1161ae48aded09fcd68eca442dfc5ad8fe768d318551a20d96d"
+      },
+      "type": "fix",
+      "skills": {
+        "en": [
+          "Forms and validation",
+          "Contracts and types between front and back"
+        ],
+        "pt": [
+          "Formulários e validação",
+          "Contratos e tipos entre front e back"
+        ]
+      }
+    },
+    {
+      "id": "front-6",
+      "track": "front",
+      "order": 6,
+      "branch": "front-6",
+      "tag": "front-6-v1.0.0",
+      "commit": "552b7f472680062b98d14d06383c3a7f1fea8a77",
+      "commitMessage": "CartWorks release front-6",
+      "codeDigest": "sha256:8655c6a33702af3270d3013641f487d4837c0f764b2107fbef2589d312534dae",
+      "codeFiles": 254,
+      "package": {
+        "path": "tickets/front-6",
+        "files": 72,
+        "digest": "sha256:5c06aba4fc218c7b9858e25acbf3058110f7ccf5e1e9ed6a5421305c05258934"
+      },
+      "type": "refactor",
+      "skills": {
+        "en": [
+          "Reusing logic",
+          "Fixing and refactoring without breaking the rest"
+        ],
+        "pt": [
+          "Reaproveitamento de lógica",
+          "Corrigir e refatorar sem quebrar o resto"
+        ]
+      }
+    },
+    {
+      "id": "back-1",
+      "track": "back",
+      "order": 1,
+      "branch": "back-1",
+      "tag": "back-1-v1.0.0",
+      "commit": "2d1b4fc68b3226a22a938181be7aa9343482dad4",
+      "commitMessage": "CartWorks release back-1",
+      "codeDigest": "sha256:f06290aedab8d33844f825242f340a939b5eca8a44a2f25084bfad76a1985ddc",
+      "codeFiles": 256,
+      "package": {
+        "path": "tickets/back-1",
+        "files": 72,
+        "digest": "sha256:ac64a7a39c4bb478ee9b4264f7e24917c431663101caf4c0f60ceb5cb6ecb1d8"
+      },
+      "type": "fix",
+      "skills": {
+        "en": [
+          "Closing the class of the bug",
+          "Fixing and refactoring without breaking the rest"
+        ],
+        "pt": [
+          "Fechar a classe do bug",
+          "Corrigir e refatorar sem quebrar o resto"
+        ]
+      }
+    },
+    {
+      "id": "back-2",
+      "track": "back",
+      "order": 2,
+      "branch": "back-2",
+      "tag": "back-2-v1.0.0",
+      "commit": "bb07c34b2b5dfda73b5d3c8ecbc8c85387af2684",
+      "commitMessage": "CartWorks release back-2",
+      "codeDigest": "sha256:af06a2600aee792957bdc117398120f648f0129417ded54e7082cf3933289eca",
+      "codeFiles": 256,
+      "package": {
+        "path": "tickets/back-2",
+        "files": 72,
+        "digest": "sha256:dd3666836753a73b4ec7372ece45d0f30a23c41e5ff1bd984aeb9953f82cc436"
+      },
+      "type": "fix",
+      "skills": {
+        "en": [
+          "Dates, numbers and text"
+        ],
+        "pt": [
+          "Datas, números e texto"
+        ]
+      }
+    },
+    {
+      "id": "back-3",
+      "track": "back",
+      "order": 3,
+      "branch": "back-3",
+      "tag": "back-3-v1.0.0",
+      "commit": "2cc59bc469c4b1f90032ea56d8593ae03d64f4f4",
+      "commitMessage": "CartWorks release back-3",
+      "codeDigest": "sha256:5a2ff53e3f57ee936df9170334f983893c93065799c36c87d937f38ec7865602",
+      "codeFiles": 256,
+      "package": {
+        "path": "tickets/back-3",
+        "files": 72,
+        "digest": "sha256:75be2050cb4454be1b800ddc274e6370cc9c6316789a460fdef6ec29c7e3586e"
+      },
+      "type": "fix",
+      "skills": {
+        "en": [
+          "Authorization and permissions"
+        ],
+        "pt": [
+          "Autorização e permissões"
+        ]
+      }
+    },
+    {
+      "id": "back-4",
+      "track": "back",
+      "order": 4,
+      "branch": "back-4",
+      "tag": "back-4-v1.0.0",
+      "commit": "6b1f3d4546ffee732e9dfdf74be42ebe887f2009",
+      "commitMessage": "CartWorks release back-4",
+      "codeDigest": "sha256:9cbfeaa120c7bc15b06be46b02c81a2d9aeec8ae6f1e45f638d2cca93566e784",
+      "codeFiles": 256,
+      "package": {
+        "path": "tickets/back-4",
+        "files": 72,
+        "digest": "sha256:f79a2e8b34b6f3b6d0480ee73639bc95c241935f4607e5a19cfdd72f608939e4"
+      },
+      "type": "fix",
+      "skills": {
+        "en": [
+          "Authorization and permissions",
+          "Server security"
+        ],
+        "pt": [
+          "Autorização e permissões",
+          "Segurança no servidor"
+        ]
+      }
+    },
+    {
+      "id": "back-5",
+      "track": "back",
+      "order": 5,
+      "branch": "back-5",
+      "tag": "back-5-v1.0.0",
+      "commit": "72e689d36ed1df4034808370430b3a9ed2fd73a0",
+      "commitMessage": "CartWorks release back-5",
+      "codeDigest": "sha256:722999a78718c7bc47c9bb9fef64d5464de9faacf51281d11eb58e8069a8af4b",
+      "codeFiles": 256,
+      "package": {
+        "path": "tickets/back-5",
+        "files": 72,
+        "digest": "sha256:62f026d3e5341900e88420359fa320e54e09b3b90c662bfdc8495203ccbb4e6f"
+      },
+      "type": "fix",
+      "skills": {
+        "en": [
+          "Transactions"
+        ],
+        "pt": [
+          "Transações"
+        ]
+      }
+    },
+    {
+      "id": "back-6",
+      "track": "back",
+      "order": 6,
+      "branch": "back-6",
+      "tag": "back-6-v1.0.0",
+      "commit": "8332e23c3ab2057b8d2fbdabcda563943718b11d",
+      "commitMessage": "CartWorks release back-6",
+      "codeDigest": "sha256:c94882d16f350080322190fec9859ec1d880f7042b1307a4cbce9b112b44aebf",
+      "codeFiles": 256,
+      "package": {
+        "path": "tickets/back-6",
+        "files": 72,
+        "digest": "sha256:0f82c8a04f2d94a83422c057c4f4e9b6092d76bed587919f512466874b40568c"
+      },
+      "type": "fix",
+      "skills": {
+        "en": [
+          "Caching"
+        ],
+        "pt": [
+          "Cache"
+        ]
+      }
+    },
+    {
+      "id": "back-7",
+      "track": "back",
+      "order": 7,
+      "branch": "back-7",
+      "tag": "back-7-v1.0.0",
+      "commit": "a5654c521b59513dd59a7b20a522d2bcbacbd96d",
+      "commitMessage": "CartWorks release back-7",
+      "codeDigest": "sha256:f3880c0079ddc01d8d320db9e01b9c4a9fccc2ca12160e2c8c0ed0e300e30461",
+      "codeFiles": 256,
+      "package": {
+        "path": "tickets/back-7",
+        "files": 72,
+        "digest": "sha256:44b16fb37a1224d959c0adc7101d0dd93cea2cbcfef6e68b48e309cd63dcccfd"
+      },
+      "type": "fix",
+      "skills": {
+        "en": [
+          "Authentication and sessions"
+        ],
+        "pt": [
+          "Autenticação e sessão"
+        ]
+      }
+    },
+    {
+      "id": "back-8",
+      "track": "back",
+      "order": 8,
+      "branch": "back-8",
+      "tag": "back-8-v1.0.0",
+      "commit": "f9a2a1fd654a2f69d07c05eb9b61826371dcf2c1",
+      "commitMessage": "CartWorks release back-8",
+      "codeDigest": "sha256:732b8b87af60135d3983536e6a141b10dba6e4dd26ee74ed3fe9cc6214b77896",
+      "codeFiles": 256,
+      "package": {
+        "path": "tickets/back-8",
+        "files": 72,
+        "digest": "sha256:a50160bb74ccb0346c31a0fa2fc331bce2fccdc244bc66bd0ab64945a6febaa4"
+      },
+      "type": "fix",
+      "skills": {
+        "en": [
+          "Fixing the cause, not the symptom"
+        ],
+        "pt": [
+          "Corrigir a causa, não o sintoma"
+        ]
+      }
+    },
+    {
+      "id": "back-9",
+      "track": "back",
+      "order": 9,
+      "branch": "back-9",
+      "tag": "back-9-v1.0.0",
+      "commit": "8da02b2c06016742bb407a3ed7d77cc279af1616",
+      "commitMessage": "CartWorks release back-9",
+      "codeDigest": "sha256:3a44763f4893783770307502ca87aa19c1673fd3c31aed360e564a40bc2761b5",
+      "codeFiles": 255,
+      "package": {
+        "path": "tickets/back-9",
+        "files": 73,
+        "digest": "sha256:98fa28104caf9aebe94aecc445257af52b793cbac2e513f09769032b4be96173"
+      },
+      "type": "build",
+      "skills": {
+        "en": [
+          "Migrations and schema changes",
+          "Modeling and integrity"
+        ],
+        "pt": [
+          "Migrações e evolução do esquema",
+          "Modelagem e integridade"
+        ]
+      }
+    },
+    {
+      "id": "back-10",
+      "track": "back",
+      "order": 10,
+      "branch": "back-10",
+      "tag": "back-10-v1.0.0",
+      "commit": "4a790d05468faf0d575c3607676cd276f29b4efe",
+      "commitMessage": "CartWorks release back-10",
+      "codeDigest": "sha256:53f21ee4727edb26036998c3ad67c648051268d54192d753e2cfd03be451fec4",
+      "codeFiles": 255,
+      "package": {
+        "path": "tickets/back-10",
+        "files": 72,
+        "digest": "sha256:97bd8eb61ff85247221b89faeaf21a308d2306fbf46a5fb9b81b31588fcada7e"
+      },
+      "type": "build",
+      "skills": {
+        "en": [
+          "Cases the specification does not mention"
+        ],
+        "pt": [
+          "Casos que a especificação não diz"
+        ]
+      }
+    },
+    {
+      "id": "back-11",
+      "track": "back",
+      "order": 11,
+      "branch": "back-11",
+      "tag": "back-11-v1.0.0",
+      "commit": "440bc214b0a173bb343ccbb10029ef5d6204a29a",
+      "commitMessage": "CartWorks release back-11",
+      "codeDigest": "sha256:e6d5a05783e27ecda2a33f870fcb2471de99ecf8eb743e7d9771d7a51f6b630e",
+      "codeFiles": 256,
+      "package": {
+        "path": "tickets/back-11",
+        "files": 72,
+        "digest": "sha256:b107b392c6b519d508e9133780f058163642673a45c383060cebff7f03e248ba"
+      },
+      "type": "fix",
+      "skills": {
+        "en": [
+          "Contract first (OpenAPI)",
+          "Contracts and types between front and back"
+        ],
+        "pt": [
+          "Contrato primeiro (OpenAPI)",
+          "Contratos e tipos entre front e back"
+        ]
+      }
+    }
+  ]
+}
