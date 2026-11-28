@@ -27,8 +27,9 @@ npm run dev        # the shop on http://localhost:5173, the API on http://localh
 
 Outside Bug Detective, start a PostgreSQL 17 and a Redis 8 yourself and set the two variables, for
 example `postgres://postgres:cartworks@localhost:5432/cartworks` and
-`redis://:cartworks@localhost:6379` (`services.json` has the settings the game uses: the Redis runs
-with a password and a memory limit, both given as arguments of the server).
+`redis://default:cartworks@localhost:6379` (`services.json` has the settings the game uses: the
+Redis runs with a password and a memory limit, both given as arguments of the server). The address
+names the user, `default`: `redis-cli -u` refuses an address with a password and no user.
 
 Every sample account signs in with the password `cartworks-demo`:
 
