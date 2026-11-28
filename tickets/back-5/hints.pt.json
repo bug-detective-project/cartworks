@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "A mensagem para o cliente está certa, então o estoque está sendo conferido. A pergunta é **quando**, em relação a tudo o que é gravado. Leia o `placeOrder` em `server/src/orders.ts` e liste, em ordem, cada coisa que ele salva no banco e cada lugar em que ele pode parar com um erro.",
+    "O pedido é salvo primeiro, depois as parcelas, e depois cada linha é conferida com o estoque, salva, e o estoque dela é baixado, uma por uma. Quando a segunda linha não tem estoque, a função lança um erro, e tudo o que foi salvo antes daquele momento fica: o pedido, a primeira linha, o estoque que ela levou. Cada `manager.save` é uma gravação à parte; nada amarra uma à outra.",
+    "Transforme tudo numa unidade só: `return dataSource.transaction(async (manager) => { … })`, e use esse `manager` em toda leitura e gravação lá dentro. Se qualquer coisa lançar um erro, o banco desfaz tudo. Faça as conferências antes das gravações (some o que cada produto é pedido, entre as cores, e compare com o estoque dele), e leia os produtos com trava (`lock: { mode: 'pessimistic_write' }`, numa ordem fixa por id) para dois pedidos das últimas unidades não enxergarem as mesmas."
+  ]
+}

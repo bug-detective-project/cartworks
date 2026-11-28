@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "The message to the customer is right, so the stock is being checked. The question is **when**, compared with everything that is written. Read `placeOrder` in `server/src/orders.ts` and list, in order, each thing it saves to the database and each place it can stop with an error.",
+    "The order is saved first, then its installments, and then each line is checked against the stock, saved, and its stock taken, one by one. When the second line has no stock, the function throws, and everything saved before that moment stays: the order, the first line, the stock it took. Each `manager.save` is its own little write; nothing ties them together.",
+    "Make the whole thing one unit: `return dataSource.transaction(async (manager) => { … })`, and use that `manager` for every read and write inside. If anything throws, the database undoes all of it. Do the checks before the writes (add up what each product is asked for, across colors, and compare with its stock), and read the products with a lock (`lock: { mode: 'pessimistic_write' }`, in a fixed order by id) so two orders for the last units cannot both see them."
+  ]
+}
