@@ -23,7 +23,7 @@ export function json(body: unknown, status = 200): Response {
 export const refusal = (status: number, error: string, fields?: Record<string, string>) => json({ error, ...(fields && { fields }) }, status);
 
 export const MAYA: User = { id: 3, email: 'maya.thompson@example.com', name: 'Maya Thompson', phone: '(828) 555-0142', role: 'customer', joinedOn: '2025-06-22' };
-export const PRIYA: User = { id: 2, email: 'priya@alderandfinch.example', name: 'Priya Nair', phone: null, role: 'staff', joinedOn: '2025-01-15' };
+export const NORA: User = { id: 2, email: 'nora@alderandfinch.example', name: 'Nora Whitfield', phone: null, role: 'staff', joinedOn: '2025-01-15' };
 export const DANIEL: User = { id: 1, email: 'daniel@alderandfinch.example', name: 'Daniel Reyes', phone: null, role: 'owner', joinedOn: '2024-03-04' };
 
 export const CATEGORIES: Category[] = [
@@ -322,7 +322,7 @@ export const COUPON_LIST: Coupon[] = [
   { id: 3, code: 'HARVEST20', kind: 'percent', value: 20, minOrderCents: 0, validUntil: '2026-10-31', onePerCustomer: false, active: true, uses: 127, description: '20% off' },
 ];
 
-export const PEOPLE: User[] = [DANIEL, PRIYA, MAYA];
+export const PEOPLE: User[] = [DANIEL, NORA, MAYA];
 
 /** What the store admin reads. */
 export const ADMIN_ROUTES: Record<string, MockRoute> = {

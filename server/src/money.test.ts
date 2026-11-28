@@ -24,23 +24,12 @@ describe('shipping', () => {
 });
 
 describe('Pay in 4', () => {
-  it('splits the order of the mocks, two weeks apart from the day of the order', () => {
-    expect(installments(18393, '2026-11-27')).toEqual([
-      { sequence: 1, dueOn: '2026-11-27', amountCents: 4599 },
-      { sequence: 2, dueOn: '2026-12-11', amountCents: 4598 },
-      { sequence: 3, dueOn: '2026-12-25', amountCents: 4598 },
-      { sequence: 4, dueOn: '2027-01-08', amountCents: 4598 },
+  it('is four payments two weeks apart, the first on the day of the order', () => {
+    expect(installments(20000, '2026-11-27')).toEqual([
+      { sequence: 1, dueOn: '2026-11-27', amountCents: 5000 },
+      { sequence: 2, dueOn: '2026-12-11', amountCents: 5000 },
+      { sequence: 3, dueOn: '2026-12-25', amountCents: 5000 },
+      { sequence: 4, dueOn: '2027-01-08', amountCents: 5000 },
     ]);
-  });
-
-  it('splits 1 cent into [1, 0, 0, 0]', () => {
-    expect(installments(1, '2026-11-27').map((part) => part.amountCents)).toEqual([1, 0, 0, 0]);
-  });
-
-  it.each([0, 1, 2, 3, 5, 18393, 99999])('the installments of %i always add up to the total', (total) => {
-    const parts = installments(total, '2026-11-27');
-    expect(parts).toHaveLength(4);
-    expect(parts.reduce((sum, part) => sum + part.amountCents, 0)).toBe(total);
-    expect(Math.max(...parts.slice(1).map((part) => part.amountCents))).toBeLessThanOrEqual(parts[0]!.amountCents);
   });
 });

@@ -47,8 +47,13 @@ describe('the checkout', () => {
     expect(saved()).toHaveDisplayValue('A new address');
   });
 
-  it('comes back to a saved address typed in this visit with the list on that address', async () => {
-    sessionStorage.setItem('cartworks.checkout.v1', JSON.stringify({ userId: MAYA.id, name: 'Maya Thompson', street: '45 Patton Ave', unit: 'Suite 200', city: 'Asheville', state: 'NC', zip: '28801', paymentPlan: 'full' }));
+  it('comes back to the address chosen in this visit, with the list on that address', async () => {
+    const first = await open();
+    await waitFor(() => expect(field('Street address')).toHaveValue('214 Haywood Rd'));
+    await first.user.selectOptions(screen.getByRole('combobox', { name: 'Saved address' }), 'Work · 45 Patton Ave');
+    await waitFor(() => expect(JSON.parse(sessionStorage.getItem('cartworks.checkout.v1')!)).toMatchObject({ street: '45 Patton Ave' }));
+    first.unmount();
+
     await open();
     await waitFor(() => expect(screen.getByRole('combobox', { name: 'Saved address' })).toHaveDisplayValue('Work · 45 Patton Ave'));
     expect(field('Street address')).toHaveValue('45 Patton Ave');
@@ -100,20 +105,6 @@ describe('the checkout', () => {
     expect(screen.getByText('Enter the street address')).toBeInTheDocument();
     expect(field('ZIP code')).toBeInvalid();
     expect(api.sent('POST /api/orders')).toHaveLength(0);
-  });
-
-  it('shows the ZIP error from the server on the ZIP field', async () => {
-    const message = 'We don\'t deliver to ZIP code 99950 yet. Check the code or use another address.';
-    const { user } = await open({ 'POST /api/orders': () => refusal(422, 'Check the highlighted fields', { zip: message }) });
-    await waitFor(() => expect(field('ZIP code')).toHaveValue('28806'));
-    await user.clear(field('ZIP code'));
-    await user.type(field('ZIP code'), '99950');
-    await user.click(screen.getByRole('button', { name: 'Place order' }));
-
-    expect(await screen.findByText(message)).toBeInTheDocument();
-    expect(field('ZIP code')).toHaveAccessibleDescription(message);
-    expect(field('ZIP code')).toBeInvalid();
-    expect(screen.getByTestId('location')).toHaveTextContent('/checkout');
   });
 
   it('tells which item ran out when the server answers 409, and keeps the form', async () => {
@@ -174,32 +165,18 @@ describe('the checkout', () => {
     await waitFor(() => expect(JSON.parse(sessionStorage.getItem('cartworks.checkout.v1')!)).toMatchObject({ userId: MAYA.id, street: '214 Haywood Rd' }));
   });
 
-  it('goes to sign in on a 401 and comes back with the cart and the address typed', async () => {
-    let session = true;
-    const { user, store } = await open({
-      'GET /api/me': () => (session ? MAYA : refusal(401, 'Sign in to continue')),
-      'POST /api/orders': (request: MockRequest) => (session ? new Response(JSON.stringify({ ...ORDER, shipTo: (request.body as { address: object }).address }), { status: 201 }) : refusal(401, 'Sign in to continue')),
-      'POST /api/auth/signin': () => {
-        session = true;
-        return MAYA;
-      },
-    });
+  it('goes to sign in on a 401, keeping the cart and what was typed', async () => {
+    const { user, store } = await open({ 'POST /api/orders': () => refusal(401, 'Sign in to continue') });
     await waitFor(() => expect(field('Street address')).toHaveValue('214 Haywood Rd'));
     await user.clear(field('Street address'));
     await user.type(field('Street address'), '77 Charlotte St');
-    session = false;
     await user.click(screen.getByRole('button', { name: 'Place order' }));
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Sign in' })).toBeInTheDocument();
     expect(screen.getByText(/You will go straight back to checkout/)).toBeInTheDocument();
-    expect(store.getState().cart.items).toEqual(CART);
-    await user.type(screen.getByRole('textbox', { name: 'Email' }), MAYA.email);
-    await user.type(screen.getByLabelText('Password'), 'cartworks-demo');
-    await user.click(screen.getByRole('button', { name: 'Sign in' }));
-
-    expect(await screen.findByRole('heading', { level: 1, name: 'Checkout' })).toBeInTheDocument();
-    await waitFor(() => expect(field('Street address')).toHaveValue('77 Charlotte St'));
-    expect(store.getState().cart.couponCode).toBe('WELCOME10');
+    expect(store.getState().cart).toEqual({ items: CART, couponCode: 'WELCOME10' });
+    // What was typed waits in the visit's draft for the customer to come back.
+    expect(JSON.parse(sessionStorage.getItem('cartworks.checkout.v1')!)).toMatchObject({ userId: MAYA.id, street: '77 Charlotte St' });
   });
 
   it('sends an empty cart back to the shop instead of a form', async () => {

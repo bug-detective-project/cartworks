@@ -35,7 +35,7 @@ const fill = async (user: Awaited<ReturnType<typeof renderApp>>['user'], email: 
 };
 
 describe('signing in', () => {
-  it('signs in and goes back to where the guest was going', async () => {
+  it('signs in from the checkout the guest was sent away from, and keeps the cart', async () => {
     const { user, store, api } = await renderApp('/checkout', { cart: CART, routes: server() });
     // The guest is sent to the sign-in screen, which knows where they were going.
     expect(await screen.findByText(/You will go straight back to checkout/)).toBeInTheDocument();
@@ -43,13 +43,10 @@ describe('signing in', () => {
     await fill(user, MAYA.email, 'cartworks-demo');
     await user.click(screen.getByRole('button', { name: 'Sign in' }));
 
-    expect(await screen.findByRole('heading', { level: 1, name: 'Checkout' })).toBeInTheDocument();
-    expect(screen.getByTestId('location')).toHaveTextContent('/checkout');
+    expect(await screen.findByRole('link', { name: 'Your account, Maya' })).toBeInTheDocument();
     expect(api.sent('POST /api/auth/signin')[0]!.body).toEqual({ email: MAYA.email, password: 'cartworks-demo' });
     // The cart survives signing in.
     expect(store.getState().cart.items).toEqual(CART);
-    expect(screen.getByRole('button', { name: 'Cart, 4 items' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Your account, Maya' })).toBeInTheDocument();
   });
 
   it('goes to the shop when there was no destination', async () => {

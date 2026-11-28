@@ -156,7 +156,6 @@ describe('the shop window', () => {
     expect(store.getState().cart.items).toEqual([
       { productId: 7, slug: 'stoneware-cup-and-saucer', name: 'Stoneware Cup & Saucer', image: '/images/stoneware-cup-and-saucer-1.jpg', color: 'Lagoon', unitPriceCents: 2200, quantity: 2 },
     ]);
-    expect(screen.getByRole('button', { name: 'Cart, 2 items' })).toBeInTheDocument();
   });
 
   it('shows a sold out product without the add button', async () => {

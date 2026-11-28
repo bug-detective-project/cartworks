@@ -36,13 +36,14 @@ Every sample account signs in with the password `cartworks-demo`:
 | Account                        | Role     | What it sees                                    |
 | ------------------------------ | -------- | ----------------------------------------------- |
 | `maya.thompson@example.com`    | Customer | Four orders, two saved addresses                |
-| `priya@alderandfinch.example`  | Staff    | The store admin: orders, products and coupons   |
+| `nora@alderandfinch.example`   | Staff    | The store admin: orders, products and coupons   |
 | `daniel@alderandfinch.example` | Owner    | The store admin, and the people and their roles |
 
 | Command                                   | What it does                                                                                                         |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
 | `npm run dev`                             | Starts the API and the client, both reloading on change                                                              |
 | `npm run db:reset`                        | Drops the tables, runs the migrations, puts the sample shop back and empties the Redis                               |
+| `npm run db:migrate`                      | Applies the migrations still to apply and keeps the data that is there                                               |
 | `npm test`                                | Runs every test (the server's tests use a database of their own, `cartworks_test`, and the second database of Redis) |
 | `npm run contract:types -w client`        | Writes the client's types again from the contract                                                                    |
 | `npm run lint` / `npm run lint:fix`       | ESLint, which also formats the TypeScript files                                                                      |
@@ -101,7 +102,8 @@ code (`priceCents`).
   (`synchronize` is off). The entities (`server/src/entities/`) are TypeORM classes with
   decorators, which is why the server runs through SWC
   (`node --import @swc-node/register/esm-register`). A new migration goes at the end of
-  `migrations/index.ts`; `npm run db:reset` runs them all. A test checks that the migrations leave
+  `migrations/index.ts`; `npm run db:reset` runs them all on an empty database, and
+  `npm run db:migrate` applies the new ones on the data that is there. A test checks that the migrations leave
   the tables exactly as the entities describe them.
 - **Addresses** are read and written by one module, `server/src/addressRepository.ts`, always
   within the customer they belong to.

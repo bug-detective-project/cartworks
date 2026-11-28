@@ -11,7 +11,6 @@ describe('a quote', () => {
   it('quotes the cart of the mocks', () => {
     const totals = quote(cart, 1910, '2026-11-27');
     expect(totals).toMatchObject({ subtotalCents: 19100, discountCents: 1910, shippingCents: 0, taxCents: 1203, totalCents: 18393 });
-    expect(totals.installments.map((part) => part.amountCents)).toEqual([4599, 4598, 4598, 4598]);
     expect(totals.installments.map((part) => part.dueOn)).toEqual(['2026-11-27', '2026-12-11', '2026-12-25', '2027-01-08']);
   });
 

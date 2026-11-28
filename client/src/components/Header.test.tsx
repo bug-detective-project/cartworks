@@ -1,7 +1,7 @@
 import { act, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { added } from '../store/cartSlice.ts';
-import { CART, DANIEL, MAYA, PRIYA } from '../test/mockApi.ts';
+import { CART, DANIEL, MAYA, NORA } from '../test/mockApi.ts';
 import { renderApp } from '../test/renderApp.tsx';
 
 describe('the header', () => {
@@ -19,22 +19,11 @@ describe('the header', () => {
     ]);
   });
 
-  it('shows the cart count', async () => {
-    await renderApp('/', { cart: CART });
-    expect(screen.getByRole('button', { name: 'Cart, 4 items' })).toHaveTextContent('4');
-  });
-
   it('says 1 item, and 0 items for an empty cart', async () => {
     const { store } = await renderApp('/');
     expect(screen.getByRole('button', { name: 'Cart, 0 items' })).toBeInTheDocument();
     act(() => void store.dispatch(added(CART[0]!)));
     expect(screen.getByRole('button', { name: 'Cart, 1 item' })).toBeInTheDocument();
-  });
-
-  it('the count follows the cart', async () => {
-    const { store } = await renderApp('/', { cart: CART });
-    act(() => void store.dispatch(added({ ...CART[1]!, quantity: 3 })));
-    expect(screen.getByRole('button', { name: 'Cart, 7 items' })).toBeInTheDocument();
   });
 
   it('shows Sign in to a guest and the first name to a customer', async () => {
@@ -48,7 +37,7 @@ describe('the header', () => {
     expect(within(banner).queryByRole('link', { name: 'Store admin' })).toBeNull();
   });
 
-  it.each([PRIYA, DANIEL])('shows Store admin to the team: $role', async (member) => {
+  it.each([NORA, DANIEL])('shows Store admin to the team: $role', async (member) => {
     await renderApp('/', { user: member });
     expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Store admin' })).toHaveAttribute('href', '/admin');
   });

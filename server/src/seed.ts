@@ -70,7 +70,7 @@ const sampleSlug = (name: string): string => slugOf(name.replace(/, (set|pair).*
 
 const PEOPLE: { name: string; email: string; role: Role; joinedOn: string; phone?: string; street: string; unit?: string; city: string; zip: string }[] = [
   { name: 'Daniel Reyes', email: 'daniel@alderandfinch.example', role: 'owner', joinedOn: '2024-03-04', street: '88 Lexington Ave', city: 'Asheville', zip: '28801' },
-  { name: 'Priya Nair', email: 'priya@alderandfinch.example', role: 'staff', joinedOn: '2025-01-15', street: '17 Montford Ave', city: 'Asheville', zip: '28801' },
+  { name: 'Nora Whitfield', email: 'nora@alderandfinch.example', role: 'staff', joinedOn: '2025-01-15', street: '17 Montford Ave', city: 'Asheville', zip: '28801' },
   { name: 'Maya Thompson', email: 'maya.thompson@example.com', role: 'customer', joinedOn: '2025-06-22', phone: '(828) 555-0142', street: '214 Haywood Rd', unit: 'Apt 3B', city: 'Asheville', zip: '28806' },
   { name: 'Jordan Blake', email: 'jordan.blake@example.com', role: 'customer', joinedOn: '2026-09-09', street: '502 Merrimon Ave', city: 'Asheville', zip: '28804' },
   { name: 'Hannah Lee', email: 'hannah.lee@example.com', role: 'customer', joinedOn: '2025-11-02', street: '31 Biltmore Ave', unit: 'Unit 5', city: 'Asheville', zip: '28801' },

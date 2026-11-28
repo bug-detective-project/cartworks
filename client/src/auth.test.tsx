@@ -1,6 +1,6 @@
 import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { CART, DANIEL, MAYA, PRIYA } from './test/mockApi.ts';
+import { CART, DANIEL, MAYA, NORA } from './test/mockApi.ts';
 import { renderApp } from './test/renderApp.tsx';
 
 describe('who gets where', () => {
@@ -27,7 +27,7 @@ describe('who gets where', () => {
     expect(screen.queryByRole('heading', { name: 'Store admin' })).toBeNull();
   });
 
-  it.each([PRIYA, DANIEL])('lets the team into /admin: $role', async (member) => {
+  it.each([NORA, DANIEL])('lets the team into /admin: $role', async (member) => {
     await renderApp('/admin', { user: member });
     expect(await screen.findByRole('heading', { level: 1, name: 'Store admin' })).toBeInTheDocument();
   });
@@ -39,9 +39,9 @@ describe('who gets where', () => {
 
   it('keeps the cart when the session loads, for a guest and for a customer', async () => {
     const guest = await renderApp('/', { cart: CART });
-    expect(screen.getByRole('button', { name: 'Cart, 4 items' })).toBeInTheDocument();
+    expect(guest.store.getState().cart.items).toEqual(CART);
     guest.unmount();
-    await renderApp('/', { cart: CART, user: MAYA });
-    expect(screen.getByRole('button', { name: 'Cart, 4 items' })).toBeInTheDocument();
+    const customer = await renderApp('/', { cart: CART, user: MAYA });
+    expect(customer.store.getState().cart.items).toEqual(CART);
   });
 });

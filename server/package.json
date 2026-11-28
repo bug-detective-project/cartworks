@@ -12,6 +12,7 @@
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "db:reset": "node --import @swc-node/register/esm-register src/scripts/reset-db.ts",
+    "db:migrate": "node --import @swc-node/register/esm-register src/scripts/migrate-db.ts",
     "test": "vitest run"
   },
   "dependencies": {
