@@ -1,0 +1,48 @@
+.drawer {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 41;
+  display: grid;
+  grid-template-rows: auto 1fr auto;
+  width: min(420px, 100%);
+  background: var(--raised);
+  box-shadow: -8px 0 32px rgb(20 22 28 / 18%);
+}
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border);
+}
+.count {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
+.items {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  overflow: auto;
+  padding: 18px 20px;
+}
+.foot {
+  display: grid;
+  gap: 12px;
+  padding: 18px 20px;
+  border-top: 1px solid var(--border);
+}
+.subtotal {
+  font-size: 18px;
+}
+.empty {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+  padding: 40px 0;
+  color: var(--muted);
+  text-align: center;
+}
