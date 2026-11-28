@@ -1,0 +1,29 @@
+diff --git a/server/src/routes/admin.ts b/server/src/routes/admin.ts
+index 7cdd284..2656848 100644
+--- a/server/src/routes/admin.ts
++++ b/server/src/routes/admin.ts
+@@ -56,7 +56,8 @@ export function adminRoutes(dataSource: DataSource, cache: ProductCache): Router
+       [day],
+     );
+     res.json({
+-      salesTodayCents: Number(sales?.total ?? 0),
++      // The total of the day, ready for the screen.
++      salesTodayCents: (Number(sales?.total ?? 0) / 100).toFixed(2),
+       ordersToday: Number(sales?.orders ?? 0),
+       toShip: await dataSource.getRepository(Order).countBy({ status: 'processing' }),
+       returnRequests: await dataSource.getRepository(ReturnRequest).countBy({ status: 'requested' }),
+diff --git a/server/src/routes/me.ts b/server/src/routes/me.ts
+index 8545b3e..57948bf 100644
+--- a/server/src/routes/me.ts
++++ b/server/src/routes/me.ts
+@@ -44,7 +44,9 @@ export function meRoutes(dataSource: DataSource): Router {
+     const user = currentUser(res);
+     const { currentPassword, newPassword } = req.body as { currentPassword: string; newPassword: string };
+     if (!(await verifyPassword(currentPassword, user.passwordHash))) {
+-      throw new UnprocessableError({ currentPassword: 'This is not your current password' });
++      // Nothing changes; the screen is told why.
++      res.json({ changed: false, reason: 'This is not your current password' });
++      return;
+     }
+     user.passwordHash = await hashPassword(newPassword);
+     await users.save(user);

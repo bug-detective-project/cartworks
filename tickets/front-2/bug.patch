@@ -1,0 +1,74 @@
+diff --git a/client/src/main.tsx b/client/src/main.tsx
+index c157a1c..76317f8 100644
+--- a/client/src/main.tsx
++++ b/client/src/main.tsx
+@@ -3,15 +3,14 @@ import { createRoot } from 'react-dom/client';
+ import { Provider } from 'react-redux';
+ import { BrowserRouter } from 'react-router';
+ import { App } from './App.tsx';
+-import { loadCart, persistCart, syncAcrossTabs } from './store/cartStorage.ts';
++import { loadCart, persistCart } from './store/cartStorage.ts';
+ import { createAppStore } from './store/index.ts';
+ import '@fontsource-variable/inter';
+ import './index.css';
+ 
+-// The cart opens as the browser kept it, is saved on every change, and follows the other tabs.
++// The cart opens as the browser kept it and is saved on every change.
+ const store = createAppStore({ cart: loadCart() });
+ persistCart(store);
+-syncAcrossTabs(store);
+ 
+ createRoot(document.getElementById('root')!).render(
+   <StrictMode>
+diff --git a/client/src/store/cartSlice.ts b/client/src/store/cartSlice.ts
+index 60b7e09..554524c 100644
+--- a/client/src/store/cartSlice.ts
++++ b/client/src/store/cartSlice.ts
+@@ -70,7 +70,7 @@ const cartSlice = createSlice({
+       state.couponCode = action.payload;
+     },
+     cleared: () => EMPTY_CART,
+-    /** The whole cart at once: what another tab of the shop just saved. */
++    /** The whole cart at once. */
+     replaced: (_state, action: PayloadAction<CartState>) => action.payload,
+   },
+ });
+diff --git a/client/src/store/cartStorage.ts b/client/src/store/cartStorage.ts
+index 17c238c..c360e85 100644
+--- a/client/src/store/cartStorage.ts
++++ b/client/src/store/cartStorage.ts
+@@ -1,5 +1,5 @@
+ import type { Store } from '@reduxjs/toolkit';
+-import { EMPTY_CART, MAX_QUANTITY, replaced } from './cartSlice.ts';
++import { EMPTY_CART, MAX_QUANTITY } from './cartSlice.ts';
+ import type { CartItem, CartState } from './cartSlice.ts';
+ 
+ /** Where the cart is kept in the browser. The version is part of the key: a new shape gets a new key. */
+@@ -43,7 +43,7 @@ export function loadCart(): CartState {
+ 
+ type CartStore = Store<{ cart: CartState }>;
+ 
+-/** Saves the cart whenever it changes. Writing what is already there is skipped: two tabs must not echo each other. */
++/** Saves the cart whenever it changes, so the next visit opens with it. */
+ export function persistCart(store: CartStore): () => void {
+   return store.subscribe(() => {
+     const value = JSON.stringify(store.getState().cart);
+@@ -52,18 +52,3 @@ export function persistCart(store: CartStore): () => void {
+     }
+   });
+ }
+-
+-/**
+- * Keeps this tab's cart equal to the one the other tabs of the shop save. The browser tells every
+- * other tab when a tab writes the cart; without listening, each tab would keep the cart it read
+- * when it opened and overwrite whatever the others added.
+- */
+-export function syncAcrossTabs(store: CartStore): () => void {
+-  const onStorage = (event: StorageEvent) => {
+-    if (event.key === CART_KEY || event.key === null) {
+-      store.dispatch(replaced(parseCart(event.key === null ? null : event.newValue)));
+-    }
+-  };
+-  window.addEventListener('storage', onStorage);
+-  return () => window.removeEventListener('storage', onStorage);
+-}

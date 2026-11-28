@@ -1,0 +1,107 @@
+diff --git a/client/src/pages/SignInPage.tsx b/client/src/pages/SignInPage.tsx
+index 439b86e..64bc8c2 100644
+--- a/client/src/pages/SignInPage.tsx
++++ b/client/src/pages/SignInPage.tsx
+@@ -18,7 +18,7 @@ import styles from './AuthPage.module.css';
+ export function SignInPage() {
+   const dispatch = useAppDispatch();
+   const navigate = useNavigate();
+-  // Where the visitor was going when the shop asked them to sign in: the notice below tells them.
++  // Where the visitor was going when the shop asked them to sign in: they go back there, not to the home page.
+   const from = (useLocation().state as SignInState | null)?.from;
+   const [problem, setProblem] = useState<string>();
+   const { register, handleSubmit, setError, formState } = useForm<SignInValues>({ resolver: zodResolver(signInSchema), defaultValues: { email: '', password: '' } });
+@@ -27,7 +27,7 @@ export function SignInPage() {
+     setProblem(undefined);
+     try {
+       dispatch(signedIn(await signIn(values)));
+-      await navigate('/', { replace: true });
++      await navigate(from ?? '/', { replace: true });
+     } catch (error) {
+       setProblem(applyServerErrors(error, setError, ['email', 'password']));
+     }
+diff --git a/client/src/signinReturn.test.tsx b/client/src/signinReturn.test.tsx
+new file mode 100644
+index 0000000..fd19ce0
+--- /dev/null
++++ b/client/src/signinReturn.test.tsx
+@@ -0,0 +1,79 @@
++import { screen, waitFor } from '@testing-library/react';
++import { describe, expect, it } from 'vitest';
++import { ACCOUNT_ROUTES, CART, MAYA, refusal } from './test/mockApi.ts';
++import { renderApp } from './test/renderApp.tsx';
++
++/** A server where Maya is a guest until she signs in. */
++function server() {
++  let signedIn = false;
++  return {
++    ...ACCOUNT_ROUTES,
++    'GET /api/me': () => (signedIn ? MAYA : refusal(401, 'Sign in to continue')),
++    'POST /api/auth/signin': () => {
++      signedIn = true;
++      return MAYA;
++    },
++  };
++}
++
++async function signIn(user: Awaited<ReturnType<typeof renderApp>>['user']) {
++  await user.type(await screen.findByRole('textbox', { name: 'Email' }), MAYA.email);
++  await user.type(screen.getByLabelText('Password'), 'cartworks-demo');
++  await user.click(screen.getByRole('button', { name: 'Sign in' }));
++}
++
++describe('where a visitor lands after signing in', () => {
++  it('goes back to the checkout the guest was sent away from, with the cart as it was', async () => {
++    const { user, store } = await renderApp('/checkout', { cart: CART, routes: server() });
++    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/signin'));
++    await signIn(user);
++
++    expect(await screen.findByRole('heading', { level: 1, name: 'Checkout' })).toBeInTheDocument();
++    expect(screen.getByTestId('location')).toHaveTextContent('/checkout');
++    expect(store.getState().cart.items).toEqual(CART);
++  });
++
++  it('goes back to the order the guest opened from a link', async () => {
++    const { user } = await renderApp('/orders/10', { routes: server() });
++    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/signin'));
++    await signIn(user);
++
++    expect(await screen.findByRole('heading', { level: 1, name: 'Order AF-10010' })).toBeInTheDocument();
++    expect(screen.getByTestId('location')).toHaveTextContent('/orders/10');
++  });
++
++  it('comes back to the checkout with what was typed when the session ended in the middle of it', async () => {
++    let session = true;
++    const { user, store } = await renderApp('/checkout', {
++      user: MAYA,
++      cart: CART,
++      routes: {
++        ...ACCOUNT_ROUTES,
++        'GET /api/me': () => (session ? MAYA : refusal(401, 'Sign in to continue')),
++        'POST /api/orders': () => refusal(401, 'Sign in to continue'),
++        'POST /api/auth/signin': () => {
++          session = true;
++          return MAYA;
++        },
++      },
++    });
++    const street = () => screen.getByRole('textbox', { name: 'Street address' });
++    await waitFor(() => expect(street()).toHaveValue('214 Haywood Rd'));
++    await user.clear(street());
++    await user.type(street(), '77 Charlotte St');
++    session = false;
++    await user.click(screen.getByRole('button', { name: 'Place order' }));
++    await signIn(user);
++
++    expect(await screen.findByRole('heading', { level: 1, name: 'Checkout' })).toBeInTheDocument();
++    await waitFor(() => expect(street()).toHaveValue('77 Charlotte St'));
++    expect(store.getState().cart.items).toEqual(CART);
++  });
++
++  it('opens the shop when the visitor came to sign in on their own', async () => {
++    const { user } = await renderApp('/signin', { routes: server() });
++    await signIn(user);
++    expect(await screen.findByRole('link', { name: 'Your account, Maya' })).toBeInTheDocument();
++    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent(/^\/$/));
++  });
++});

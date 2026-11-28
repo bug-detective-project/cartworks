@@ -1,0 +1,13 @@
+diff --git a/server/src/routes/admin.ts b/server/src/routes/admin.ts
+index 7cdd284..efc7b67 100644
+--- a/server/src/routes/admin.ts
++++ b/server/src/routes/admin.ts
+@@ -209,8 +209,6 @@ export function adminRoutes(dataSource: DataSource, cache: ProductCache): Router
+       }
+     }
+     await products.save(product);
+-    // Without this the shop would go on showing the old price for up to five minutes.
+-    await cache.invalidate(product.slug);
+     res.json(await adminProductView(product));
+   });
+ 

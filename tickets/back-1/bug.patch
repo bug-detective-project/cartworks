@@ -1,0 +1,305 @@
+diff --git a/server/src/coupons.ts b/server/src/coupons.ts
+index 48ce233..9bbc05e 100644
+--- a/server/src/coupons.ts
++++ b/server/src/coupons.ts
+@@ -17,12 +17,11 @@ export type CouponRefusal = 'inactive' | 'expired' | 'below_minimum' | 'already_
+ export type CouponResult = { ok: true; discountCents: number } | { ok: false; reason: CouponRefusal };
+ 
+ /**
+- * The one rule of coupons. Checking a code, quoting a cart and placing an order all ask here, so
+- * the three can never disagree about whether a coupon applies or how much it takes.
++ * The rule of coupons: whether one applies to an order of this size today, and how much it takes.
+  */
+ export function applyCoupon(
+   coupon: CouponRule,
+-  context: { subtotalCents: number; today: string; /** Orders of this customer that already used it. */ previousUses: number },
++  context: { subtotalCents: number; today: string; /** Orders of this customer that already used it, when the caller counted them. */ previousUses?: number },
+ ): CouponResult {
+   if (!coupon.active) {
+     return { ok: false, reason: 'inactive' };
+@@ -33,7 +32,7 @@ export function applyCoupon(
+   if (context.subtotalCents < coupon.minOrderCents) {
+     return { ok: false, reason: 'below_minimum' };
+   }
+-  if (coupon.onePerCustomer && context.previousUses > 0) {
++  if (coupon.onePerCustomer && (context.previousUses ?? 0) > 0) {
+     return { ok: false, reason: 'already_used' };
+   }
+   const wanted = coupon.kind === 'percent' ? percentOf(context.subtotalCents, coupon.value) : coupon.value;
+diff --git a/server/src/orders.ts b/server/src/orders.ts
+index db57be6..d2f19dc 100644
+--- a/server/src/orders.ts
++++ b/server/src/orders.ts
+@@ -1,5 +1,5 @@
+ import type { DataSource, EntityManager } from 'typeorm';
+-import { In, Not } from 'typeorm';
++import { In } from 'typeorm';
+ import { applyCoupon, couponMessage } from './coupons.ts';
+ import { Coupon } from './entities/Coupon.ts';
+ import { Installment } from './entities/Installment.ts';
+@@ -8,7 +8,7 @@ import type { PaymentPlan } from './entities/Order.ts';
+ import { OrderItem } from './entities/OrderItem.ts';
+ import { Product } from './entities/Product.ts';
+ import type { ReturnRequest } from './entities/ReturnRequest.ts';
+-import { User } from './entities/User.ts';
++import type { User } from './entities/User.ts';
+ import { ConflictError, UnprocessableError } from './errors.ts';
+ import { quote } from './pricing.ts';
+ import type { Quote } from './pricing.ts';
+@@ -46,68 +46,31 @@ export interface PricedLine {
+   color: string | null;
+ }
+ 
+-export interface PricedCart {
+-  lines: PricedLine[];
+-  coupon: Coupon | null;
+-  totals: Quote;
+-}
+-
+-/** A coupon that cannot be used, with the words for the shopper. The route decides which field they go on. */
+-export class CouponRefused extends Error {}
+-
+ /**
+- * What a cart costs today. Prices come from the database, never from the cart; the coupon is
+- * checked by the one rule of coupons, with the customer's earlier orders (a guest has none).
+- * `products`, when given, are the rows already read (and locked) by whoever places an order.
++ * The lines of a cart with today's products and prices, and what they add up to. Prices come from
++ * the database, never from the cart. `products`, when given, are the rows already read (and
++ * locked) by whoever places an order.
+  */
+-export async function priceCart(
+-  manager: EntityManager,
+-  cart: { items: CartLine[]; couponCode?: string | null },
+-  userId: number | undefined,
+-  today: string,
+-  products?: Product[],
+-): Promise<PricedCart> {
+-  const found = products ?? (await manager.findBy(Product, { id: In(cart.items.map((item) => item.productId)) }));
++export async function cartLines(manager: EntityManager, items: CartLine[], products?: Product[]): Promise<{ lines: PricedLine[]; subtotalCents: number }> {
++  const found = products ?? (await manager.findBy(Product, { id: In(items.map((item) => item.productId)) }));
+   const byId = new Map(found.filter((product) => product.active).map((product) => [product.id, product]));
+   // A product that was hidden or removed while it sat in a cart: each such line is named by its
+   // place in the cart, so the screen can say which products they are (the cart knows their names).
+-  const gone = cart.items.flatMap((item, index) => (byId.has(item.productId) ? [] : [index]));
++  const gone = items.flatMap((item, index) => (byId.has(item.productId) ? [] : [index]));
+   if (gone.length > 0) {
+     throw new UnprocessableError({ items: 'A product in your cart is no longer for sale', ...Object.fromEntries(gone.map((index) => [`items.${index}`, 'No longer for sale'])) });
+   }
+-  const lines = cart.items.map((item) => ({ product: byId.get(item.productId)!, quantity: item.quantity, color: item.color ?? null }));
+-  const priced = lines.map((line) => ({ unitPriceCents: line.product.priceCents, quantity: line.quantity }));
+-  const subtotalCents = priced.reduce((sum, line) => sum + line.unitPriceCents * line.quantity, 0);
+-
+-  let coupon: Coupon | null = null;
+-  let discountCents = 0;
+-  const code = cart.couponCode?.trim().toUpperCase();
+-  if (code) {
+-    coupon = await manager.findOneBy(Coupon, { code });
+-    if (!coupon) {
+-      throw new CouponRefused('This coupon does not exist.');
+-    }
+-    // A canceled order gives the coupon back.
+-    const previousUses = userId === undefined ? 0 : await manager.countBy(Order, { userId, couponCode: code, status: Not('canceled') });
+-    const applied = applyCoupon(coupon, { subtotalCents, today, previousUses });
+-    if (!applied.ok) {
+-      throw new CouponRefused(couponMessage(applied.reason, coupon));
+-    }
+-    discountCents = applied.discountCents;
+-  }
+-  return { lines, coupon, totals: quote(priced, discountCents, today) };
++  const lines = items.map((item) => ({ product: byId.get(item.productId)!, quantity: item.quantity, color: item.color ?? null }));
++  return { lines, subtotalCents: lines.reduce((sum, line) => sum + line.product.priceCents * line.quantity, 0) };
+ }
+ 
+-/** Runs something that prices a cart, turning a refused coupon into 422 on the field the route names. */
+-export async function withCouponField<T>(field: string, run: () => Promise<T>): Promise<T> {
+-  try {
+-    return await run();
+-  } catch (error) {
+-    if (error instanceof CouponRefused) {
+-      throw new UnprocessableError({ [field]: error.message });
+-    }
+-    throw error;
+-  }
++/** The totals of some priced lines with a discount: the tax, the shipping and the four payments. */
++export function totalsOf(lines: PricedLine[], discountCents: number, today: string): Quote {
++  return quote(
++    lines.map((line) => ({ unitPriceCents: line.product.priceCents, quantity: line.quantity })),
++    discountCents,
++    today,
++  );
+ }
+ 
+ /** What the shop says when a product cannot cover the units asked for. */
+@@ -131,28 +94,38 @@ export async function placeOrder(dataSource: DataSource, user: User, input: Orde
+     throw new UnprocessableError({ zip });
+   }
+   return dataSource.transaction(async (manager) => {
+-    // A coupon of one use per customer is counted against this customer's earlier orders. The
+-    // customer is locked first, so two orders of the same customer wait for each other and the
+-    // second one sees the first.
+-    if (input.couponCode) {
+-      await manager.findOne(User, { where: { id: user.id }, lock: { mode: 'pessimistic_write' } });
+-    }
+     const ids = [...new Set(input.items.map((item) => item.productId))].sort((a, b) => a - b);
+     const products = await manager.find(Product, { where: { id: In(ids) }, order: { id: 'ASC' }, lock: { mode: 'pessimistic_write' } });
+-    const cart = await priceCart(manager, input, user.id, today, products);
++    const { lines, subtotalCents } = await cartLines(manager, input.items, products);
++
++    // The coupon of the order, when it brings one.
++    let coupon: Coupon | null = null;
++    let discountCents = 0;
++    const code = input.couponCode?.trim().toUpperCase();
++    if (code) {
++      coupon = await manager.findOneBy(Coupon, { code });
++      if (!coupon) {
++        throw new UnprocessableError({ couponCode: 'This coupon does not exist.' });
++      }
++      const applied = applyCoupon(coupon, { subtotalCents, today });
++      if (!applied.ok) {
++        throw new UnprocessableError({ couponCode: couponMessage(applied.reason, coupon) });
++      }
++      discountCents = applied.discountCents;
++    }
++    const totals = totalsOf(lines, discountCents, today);
+ 
+     // The same product in two colors is two lines of the cart and one stock.
+     const wanted = new Map<number, number>();
+-    for (const line of cart.lines) {
++    for (const line of lines) {
+       wanted.set(line.product.id, (wanted.get(line.product.id) ?? 0) + line.quantity);
+     }
+-    for (const line of cart.lines) {
++    for (const line of lines) {
+       if (wanted.get(line.product.id)! > line.product.stock) {
+         throw new ConflictError('Some items are no longer available', { items: stockProblem(line.product) });
+       }
+     }
+ 
+-    const { totals } = cart;
+     // A price, the shipping or a coupon changed after the customer last saw the total: nobody pays a total they did not see.
+     if (input.expectedTotalCents !== undefined && input.expectedTotalCents !== totals.totalCents) {
+       throw new ConflictError('A price changed since you opened this page. Check the new total and place the order again.');
+@@ -163,7 +136,7 @@ export async function placeOrder(dataSource: DataSource, user: User, input: Orde
+         status: 'processing',
+         subtotalCents: totals.subtotalCents,
+         discountCents: totals.discountCents,
+-        couponCode: cart.coupon?.code ?? null,
++        couponCode: coupon?.code ?? null,
+         shippingCents: totals.shippingCents,
+         taxCents: totals.taxCents,
+         totalCents: totals.totalCents,
+@@ -179,7 +152,7 @@ export async function placeOrder(dataSource: DataSource, user: User, input: Orde
+       }),
+     );
+     await manager.save(
+-      cart.lines.map((line, index) =>
++      lines.map((line, index) =>
+         manager.create(OrderItem, {
+           orderId: order.id,
+           productId: line.product.id,
+diff --git a/server/src/routes/cart.ts b/server/src/routes/cart.ts
+index 30e9155..0185740 100644
+--- a/server/src/routes/cart.ts
++++ b/server/src/routes/cart.ts
+@@ -1,8 +1,10 @@
+ import { Router } from 'express';
+ import type { DataSource } from 'typeorm';
+ import { today } from '../clock.ts';
+-import { couponDescription } from '../coupons.ts';
+-import { priceCart, withCouponField } from '../orders.ts';
++import { applyCoupon, couponDescription, couponMessage } from '../coupons.ts';
++import { Coupon } from '../entities/Coupon.ts';
++import { UnprocessableError } from '../errors.ts';
++import { cartLines, totalsOf } from '../orders.ts';
+ import type { CartLine } from '../orders.ts';
+ 
+ /** Checking a coupon and quoting a cart. Both work for a guest too: the cart lives in the browser. */
+@@ -11,15 +13,40 @@ export function cartRoutes(dataSource: DataSource): Router {
+ 
+   router.post('/coupons/validate', async (req, res) => {
+     const { code, items } = req.body as { code: string; items: CartLine[] };
+-    const cart = await withCouponField('code', () => priceCart(dataSource.manager, { items, couponCode: code }, req.session.userId, today()));
+-    res.json({ code: cart.coupon!.code, description: couponDescription(cart.coupon!), discountCents: cart.totals.discountCents });
++    const { subtotalCents } = await cartLines(dataSource.manager, items);
++    const coupon = await dataSource.getRepository(Coupon).findOneBy({ code: code.trim().toUpperCase() });
++    if (!coupon) {
++      throw new UnprocessableError({ code: 'This coupon does not exist.' });
++    }
++    const applied = applyCoupon(coupon, { subtotalCents, today: today() });
++    if (!applied.ok) {
++      throw new UnprocessableError({ code: couponMessage(applied.reason, coupon) });
++    }
++    res.json({ code: coupon.code, description: couponDescription(coupon), discountCents: applied.discountCents });
+   });
+ 
+   router.post('/cart/quote', async (req, res) => {
+     const { items, couponCode } = req.body as { items: CartLine[]; couponCode?: string | null };
+-    const cart = await withCouponField('couponCode', () => priceCart(dataSource.manager, { items, couponCode }, req.session.userId, today()));
++    const { lines, subtotalCents } = await cartLines(dataSource.manager, items);
++
++    // The coupon the cart carries, when it has one.
++    let coupon: Coupon | null = null;
++    let discountCents = 0;
++    const wanted = couponCode?.trim().toUpperCase();
++    if (wanted) {
++      coupon = await dataSource.getRepository(Coupon).findOneBy({ code: wanted });
++      if (!coupon) {
++        throw new UnprocessableError({ couponCode: 'This coupon does not exist.' });
++      }
++      const applied = applyCoupon(coupon, { subtotalCents, today: today() });
++      if (!applied.ok) {
++        throw new UnprocessableError({ couponCode: couponMessage(applied.reason, coupon) });
++      }
++      discountCents = applied.discountCents;
++    }
++    const totals = totalsOf(lines, discountCents, today());
+     res.json({
+-      lines: cart.lines.map((line) => ({
++      lines: lines.map((line) => ({
+         productId: line.product.id,
+         slug: line.product.slug,
+         name: line.product.name,
+@@ -30,14 +57,14 @@ export function cartRoutes(dataSource: DataSource): Router {
+         lineTotalCents: line.product.priceCents * line.quantity,
+         stock: line.product.stock,
+       })),
+-      coupon: cart.coupon && { code: cart.coupon.code, description: couponDescription(cart.coupon) },
+-      subtotalCents: cart.totals.subtotalCents,
+-      discountCents: cart.totals.discountCents,
+-      shippingCents: cart.totals.shippingCents,
+-      taxCents: cart.totals.taxCents,
+-      totalCents: cart.totals.totalCents,
++      coupon: coupon && { code: coupon.code, description: couponDescription(coupon) },
++      subtotalCents: totals.subtotalCents,
++      discountCents: totals.discountCents,
++      shippingCents: totals.shippingCents,
++      taxCents: totals.taxCents,
++      totalCents: totals.totalCents,
+       // Nothing is paid before there is an order.
+-      installments: cart.totals.installments.map((part) => ({ ...part, paidOn: null })),
++      installments: totals.installments.map((part) => ({ ...part, paidOn: null })),
+     });
+   });
+ 
+diff --git a/server/src/routes/orders.ts b/server/src/routes/orders.ts
+index 51dd1fe..a5bd69a 100644
+--- a/server/src/routes/orders.ts
++++ b/server/src/routes/orders.ts
+@@ -5,7 +5,7 @@ import { currentUser, requireUser } from '../auth.ts';
+ import { today } from '../clock.ts';
+ import { Product } from '../entities/Product.ts';
+ import { NotFoundError } from '../errors.ts';
+-import { loadOrder, loadOrders, orderView, placeOrder, withCouponField } from '../orders.ts';
++import { loadOrder, loadOrders, orderView, placeOrder } from '../orders.ts';
+ import type { OrderInput } from '../orders.ts';
+ import type { ProductCache } from '../productCache.ts';
+ 
+@@ -14,7 +14,7 @@ export function orderRoutes(dataSource: DataSource, cache: ProductCache): Router
+   router.use('/orders', requireUser(dataSource));
+ 
+   router.post('/orders', async (req, res) => {
+-    const placed = await withCouponField('couponCode', () => placeOrder(dataSource, currentUser(res), req.body as OrderInput, today()));
++    const placed = await placeOrder(dataSource, currentUser(res), req.body as OrderInput, today());
+     const order = (await loadOrder(dataSource, placed.id))!;
+     // The stock of these products changed: the shop must not keep showing the old one.
+     const bought = await dataSource.getRepository(Product).findBy({ id: In(order.items.map((item) => item.productId)) });

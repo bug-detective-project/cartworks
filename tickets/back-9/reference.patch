@@ -1,0 +1,267 @@
+diff --git a/server/src/addressRepository.ts b/server/src/addressRepository.ts
+index f8f794c..6c0db57 100644
+--- a/server/src/addressRepository.ts
++++ b/server/src/addressRepository.ts
+@@ -22,7 +22,10 @@ export interface AddressParts {
+ 
+ const tidy = (text: string): string => text.trim().replace(/\s+/g, ' ');
+ 
+-/** The parts of an address, which the table keeps on one line: "street[, unit], city, ST ZIP". */
++/**
++ * The parts of an address written the old way, on one line: "street[, unit], city, ST ZIP".
++ * Only the migration that split the column reads lines like this.
++ */
+ export function splitAddressLine(line: string): AddressParts {
+   const parts = line.split(',').map(tidy);
+   const [state = '', zip = ''] = (parts.pop() ?? '').split(' ');
+@@ -31,19 +34,11 @@ export function splitAddressLine(line: string): AddressParts {
+   return { street, unit: unit ?? null, city, state, zip };
+ }
+ 
+-/** An address as the table keeps it, on one line. */
++/** The old one-line form of an address. */
+ export function joinAddressLine(address: AddressParts): string {
+   return [address.street, address.unit, address.city, `${address.state} ${address.zip}`].filter(Boolean).join(', ');
+ }
+ 
+-/** A saved address as the rest of the shop reads it: the line taken apart. */
+-export interface SavedAddress extends AddressParts {
+-  id: number;
+-  userId: number;
+-  label: string;
+-  isDefault: boolean;
+-}
+-
+ /**
+  * The addresses of a customer. This is the only module that touches the addresses table: every
+  * read and write is scoped to the customer, so nobody reaches another customer's address by its id.
+@@ -52,30 +47,32 @@ export function addressRepository(dataSource: DataSource) {
+   const addresses = dataSource.getRepository(Address);
+   const fields = (input: AddressInput) => ({
+     label: input.label,
+-    line: joinAddressLine({ street: input.street, unit: input.unit ?? null, city: input.city, state: input.state, zip: input.zip }),
++    street: input.street,
++    unit: input.unit ?? null,
++    city: input.city,
++    state: input.state,
++    zip: input.zip,
+   });
+-  /** The line is taken apart every time an address is read. */
+-  const saved = (row: Address): SavedAddress => ({ id: row.id, userId: row.userId, label: row.label, isDefault: row.isDefault, ...splitAddressLine(row.line) });
+   /** A customer has one default address: choosing a new one releases the old. */
+   const releaseDefault = async (userId: number, except: number) => {
+     await addresses.createQueryBuilder().update().set({ isDefault: false }).where('user_id = :userId AND id <> :except', { userId, except }).execute();
+   };
+ 
+   return {
+-    async listFor(userId: number): Promise<SavedAddress[]> {
+-      return (await addresses.find({ where: { userId }, order: { isDefault: 'DESC', id: 'ASC' } })).map(saved);
++    listFor(userId: number): Promise<Address[]> {
++      return addresses.find({ where: { userId }, order: { isDefault: 'DESC', id: 'ASC' } });
+     },
+ 
+-    async create(userId: number, input: AddressInput): Promise<SavedAddress> {
++    async create(userId: number, input: AddressInput): Promise<Address> {
+       const address = await addresses.save(addresses.create({ ...fields(input), userId, isDefault: input.isDefault ?? false }));
+       if (address.isDefault) {
+         await releaseDefault(userId, address.id);
+       }
+-      return saved(address);
++      return address;
+     },
+ 
+     /** The updated address, or undefined when the customer has no address with this id. */
+-    async update(userId: number, id: number, input: AddressInput): Promise<SavedAddress | undefined> {
++    async update(userId: number, id: number, input: AddressInput): Promise<Address | undefined> {
+       const address = await addresses.findOneBy({ id, userId });
+       if (!address) {
+         return undefined;
+@@ -85,7 +82,7 @@ export function addressRepository(dataSource: DataSource) {
+       if (address.isDefault) {
+         await releaseDefault(userId, address.id);
+       }
+-      return saved(address);
++      return address;
+     },
+ 
+     /** False when the customer has no address with this id. */
+diff --git a/server/src/addressSplit.test.ts b/server/src/addressSplit.test.ts
+new file mode 100644
+index 0000000..26fd119
+--- /dev/null
++++ b/server/src/addressSplit.test.ts
+@@ -0,0 +1,69 @@
++import { afterEach, describe, expect, it } from 'vitest';
++import type { DataSource } from 'typeorm';
++import { createDataSource } from './data-source.ts';
++import { Init1764200000000 } from './migrations/1764200000000-Init.ts';
++import { testDatabaseUrl } from './test/database.ts';
++
++/** The three shapes the single-line address had: with a unit, without one, and typed with stray spaces. */
++const LEGACY = [
++  ['Home', '214 Haywood Rd, Apt 3B, Asheville, NC 28806'],
++  ['Work', '45 Patton Ave, Asheville, NC 28801'],
++  ['Cabin', '  9  Elk Mountain Rd ,  Unit  2 ,  Weaverville ,  NC   28787 '],
++];
++
++describe('the migration that splits the address', () => {
++  let open: DataSource | undefined;
++  afterEach(async () => {
++    await open?.destroy();
++    open = undefined;
++  });
++
++  /** A database at the first migration only, with one customer and the legacy addresses. */
++  async function beforeTheSplit(): Promise<string> {
++    const url = await testDatabaseUrl();
++    const first = createDataSource(url, [Init1764200000000]);
++    await first.initialize();
++    await first.dropDatabase();
++    await first.runMigrations();
++    await first.query(
++      `insert into users (email, name, password_hash, role, joined_on) values ('maya@example.com', 'Maya', 'x', 'customer', '2025-06-22')`,
++    );
++    for (const [label, line] of LEGACY) {
++      await first.query(`insert into addresses (user_id, label, line, is_default) values (1, $1, $2, false)`, [label, line]);
++    }
++    await first.destroy();
++    return url;
++  }
++
++  const columnsOf = async (dataSource: DataSource, table: string): Promise<string[]> =>
++    (
++      await dataSource.query(`select column_name from information_schema.columns where table_name = $1 order by column_name`, [table])
++    ).map((row: { column_name: string }) => row.column_name);
++
++  it('splits every legacy address line and drops the old column', async () => {
++    open = createDataSource(await beforeTheSplit());
++    await open.initialize();
++    await open.runMigrations();
++
++    expect(await open.query('select label, street, unit, city, state, zip from addresses order by id')).toEqual([
++      { label: 'Home', street: '214 Haywood Rd', unit: 'Apt 3B', city: 'Asheville', state: 'NC', zip: '28806' },
++      { label: 'Work', street: '45 Patton Ave', unit: null, city: 'Asheville', state: 'NC', zip: '28801' },
++      { label: 'Cabin', street: '9 Elk Mountain Rd', unit: 'Unit 2', city: 'Weaverville', state: 'NC', zip: '28787' },
++    ]);
++    expect(await columnsOf(open, 'addresses')).toEqual(['city', 'id', 'is_default', 'label', 'state', 'street', 'unit', 'user_id', 'zip']);
++  });
++
++  it('reverting the split brings the line back', async () => {
++    open = createDataSource(await beforeTheSplit());
++    await open.initialize();
++    await open.runMigrations();
++    await open.undoLastMigration();
++
++    expect(await open.query('select line from addresses order by id')).toEqual([
++      { line: '214 Haywood Rd, Apt 3B, Asheville, NC 28806' },
++      { line: '45 Patton Ave, Asheville, NC 28801' },
++      { line: '9 Elk Mountain Rd, Unit 2, Weaverville, NC 28787' },
++    ]);
++    expect(await columnsOf(open, 'addresses')).toEqual(['id', 'is_default', 'label', 'line', 'user_id']);
++  });
++});
+diff --git a/server/src/entities/Address.ts b/server/src/entities/Address.ts
+index 6721817..e735d0c 100644
+--- a/server/src/entities/Address.ts
++++ b/server/src/entities/Address.ts
+@@ -17,9 +17,20 @@ export class Address {
+   @Column({ type: 'text' })
+   label!: string;
+ 
+-  /** The whole address on one line: "street[, unit], city, ST ZIP". */
+   @Column({ type: 'text' })
+-  line!: string;
++  street!: string;
++
++  @Column({ type: 'text', nullable: true })
++  unit!: string | null;
++
++  @Column({ type: 'text' })
++  city!: string;
++
++  @Column({ type: 'text' })
++  state!: string;
++
++  @Column({ type: 'text' })
++  zip!: string;
+ 
+   @Column({ type: 'boolean', default: false })
+   isDefault!: boolean;
+diff --git a/server/src/migrations/1764300000000-SplitAddress.ts b/server/src/migrations/1764300000000-SplitAddress.ts
+new file mode 100644
+index 0000000..614d5dc
+--- /dev/null
++++ b/server/src/migrations/1764300000000-SplitAddress.ts
+@@ -0,0 +1,42 @@
++import type { MigrationInterface, QueryRunner } from 'typeorm';
++import { joinAddressLine, splitAddressLine } from '../addressRepository.ts';
++
++/**
++ * An address stops being one line of text and becomes street, unit, city, state and ZIP code.
++ * Every address written before is carried over: the new columns are created empty, filled from
++ * the old line, and only then made required and the old column dropped.
++ */
++export class SplitAddress1764300000000 implements MigrationInterface {
++  name = 'SplitAddress1764300000000';
++
++  async up(queryRunner: QueryRunner): Promise<void> {
++    await queryRunner.query(
++      `ALTER TABLE "addresses" ADD "street" text, ADD "unit" text, ADD "city" text, ADD "state" text, ADD "zip" text`,
++    );
++    const rows: { id: number; line: string }[] = await queryRunner.query(`SELECT "id", "line" FROM "addresses"`);
++    for (const row of rows) {
++      const { street, unit, city, state, zip } = splitAddressLine(row.line);
++      await queryRunner.query(
++        `UPDATE "addresses" SET "street" = $1, "unit" = $2, "city" = $3, "state" = $4, "zip" = $5 WHERE "id" = $6`,
++        [street, unit, city, state, zip, row.id],
++      );
++    }
++    for (const column of ['street', 'city', 'state', 'zip']) {
++      await queryRunner.query(`ALTER TABLE "addresses" ALTER COLUMN "${column}" SET NOT NULL`);
++    }
++    await queryRunner.query(`ALTER TABLE "addresses" DROP COLUMN "line"`);
++  }
++
++  async down(queryRunner: QueryRunner): Promise<void> {
++    await queryRunner.query(`ALTER TABLE "addresses" ADD "line" text`);
++    const rows: { id: number; street: string; unit: string | null; city: string; state: string; zip: string }[]
++      = await queryRunner.query(`SELECT "id", "street", "unit", "city", "state", "zip" FROM "addresses"`);
++    for (const row of rows) {
++      await queryRunner.query(`UPDATE "addresses" SET "line" = $1 WHERE "id" = $2`, [joinAddressLine(row), row.id]);
++    }
++    await queryRunner.query(`ALTER TABLE "addresses" ALTER COLUMN "line" SET NOT NULL`);
++    await queryRunner.query(
++      `ALTER TABLE "addresses" DROP COLUMN "street", DROP COLUMN "unit", DROP COLUMN "city", DROP COLUMN "state", DROP COLUMN "zip"`,
++    );
++  }
++}
+diff --git a/server/src/migrations/index.ts b/server/src/migrations/index.ts
+index 28a35f2..7be809e 100644
+--- a/server/src/migrations/index.ts
++++ b/server/src/migrations/index.ts
+@@ -1,4 +1,5 @@
+ import { Init1764200000000 } from './1764200000000-Init.ts';
++import { SplitAddress1764300000000 } from './1764300000000-SplitAddress.ts';
+ 
+ /** Every migration, in the order they run. A new one goes at the end. */
+-export const MIGRATIONS = [Init1764200000000];
++export const MIGRATIONS = [Init1764200000000, SplitAddress1764300000000];
+diff --git a/server/src/views.ts b/server/src/views.ts
+index b8235db..76bdb2d 100644
+--- a/server/src/views.ts
++++ b/server/src/views.ts
+@@ -1,4 +1,4 @@
+-import type { SavedAddress } from './addressRepository.ts';
++import type { Address } from './entities/Address.ts';
+ import type { Product } from './entities/Product.ts';
+ import type { Review } from './entities/Review.ts';
+ import type { User } from './entities/User.ts';
+@@ -8,7 +8,7 @@ export function userView(user: User) {
+   return { id: user.id, email: user.email, name: user.name, phone: user.phone, role: user.role, joinedOn: user.joinedOn };
+ }
+ 
+-export function addressView(address: SavedAddress) {
++export function addressView(address: Address) {
+   return {
+     id: address.id,
+     label: address.label,

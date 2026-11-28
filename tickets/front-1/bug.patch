@@ -1,0 +1,23 @@
+diff --git a/client/src/components/Header.tsx b/client/src/components/Header.tsx
+index e4f5781..c7310a2 100644
+--- a/client/src/components/Header.tsx
++++ b/client/src/components/Header.tsx
+@@ -5,7 +5,7 @@ import { listCategories } from '../api/catalog.ts';
+ import { firstName, initials, plural } from '../format.ts';
+ import { useResource } from '../hooks/useResource.ts';
+ import { useAppSelector } from '../store/hooks.ts';
+-import { selectCartCount } from '../store/selectors.ts';
++import { selectCartItems } from '../store/selectors.ts';
+ import { CartDrawer } from './CartDrawer.tsx';
+ import { Icon } from './Icon.tsx';
+ import styles from './Layout.module.css';
+@@ -26,7 +26,8 @@ function Search({ onSearch }: { onSearch: (words: string) => void }) {
+ 
+ export function Header() {
+   const user = useAppSelector((state) => state.session.user);
+-  const count = useAppSelector(selectCartCount);
++  // The badge of the cart button: what the cart holds.
++  const count = useAppSelector(selectCartItems).length;
+   const departments = useResource('categories', listCategories).data ?? [];
+   const location = useLocation();
+   const [params] = useSearchParams();

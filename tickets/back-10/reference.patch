@@ -1,0 +1,435 @@
+diff --git a/server/src/app.ts b/server/src/app.ts
+index 29284e2..af3acc7 100644
+--- a/server/src/app.ts
++++ b/server/src/app.ts
+@@ -13,6 +13,7 @@ import { cartRoutes } from './routes/cart.ts';
+ import { meRoutes } from './routes/me.ts';
+ import { orderRoutes } from './routes/orders.ts';
+ import { productRoutes } from './routes/products.ts';
++import { returnRoutes } from './routes/returns.ts';
+ import { reviewRoutes } from './routes/reviews.ts';
+ import { sessionMiddleware } from './session.ts';
+ 
+@@ -43,6 +44,7 @@ export function createApp(deps: AppDeps): express.Express {
+   app.use('/api', reviewRoutes(deps.dataSource, products));
+   app.use('/api', cartRoutes(deps.dataSource));
+   app.use('/api', orderRoutes(deps.dataSource, products));
++  app.use('/api', returnRoutes(deps.dataSource));
+   app.use('/api', adminRoutes(deps.dataSource, products));
+ 
+   app.use((_req, res) => {
+diff --git a/server/src/returns.ts b/server/src/returns.ts
+index f037f42..7fdf73f 100644
+--- a/server/src/returns.ts
++++ b/server/src/returns.ts
+@@ -1,5 +1,11 @@
++import { daysBetween } from './clock.ts';
+ import { taxCents } from './money.ts';
+ 
++/** A delivered order may be returned for this many days, the last one included. */
++export const RETURN_WINDOW_DAYS = 30;
++
++export type ReturnRefusal = 'not_delivered' | 'too_late' | 'too_many';
++
+ /**
+  * What the shop gives back for some units of an order line: their price, minus the part of the
+  * coupon those units carried (rounded down, in the shopper's favor), plus the tax paid on the rest.
+@@ -9,3 +15,51 @@ export function refundCents(item: { unitPriceCents: number; quantity: number; di
+   const net = item.unitPriceCents * returned - discount;
+   return net + taxCents(net);
+ }
++
++/**
++ * What one request gives back: the refund of each of its lines, and never more than what is left of
++ * what the customer paid for the goods (their price, less the coupon, plus the tax; shipping is not
++ * given back). Each line rounds its own tax, so without this limit the units of an order sent back
++ * one request at a time could add up to a cent more than the order's.
++ */
++export function requestRefundCents(
++  order: { subtotalCents: number; discountCents: number; taxCents: number },
++  lines: readonly { item: { unitPriceCents: number; quantity: number; discountCents: number }; returned: number }[],
++  /** What the pending and approved requests of the order already give back. */
++  alreadyPromisedCents: number,
++): number {
++  const left = order.subtotalCents - order.discountCents + order.taxCents - alreadyPromisedCents;
++  const asked = lines.reduce((sum, line) => sum + refundCents(line.item, line.returned), 0);
++  return Math.max(0, Math.min(asked, left));
++}
++
++/** Why a return cannot be asked for; undefined when it can. */
++export function returnProblem(
++  order: { status: string; deliveredOn: string | null },
++  /** Per line: how many units go back, how many were bought, how many pending or approved requests already hold. */
++  items: readonly { quantity: number; bought: number; alreadyReturned: number }[],
++  today: string,
++): ReturnRefusal | undefined {
++  if (order.status !== 'delivered' || order.deliveredOn === null) {
++    return 'not_delivered';
++  }
++  if (daysBetween(order.deliveredOn, today) > RETURN_WINDOW_DAYS) {
++    return 'too_late';
++  }
++  if (items.length === 0 || items.some((item) => item.quantity < 1 || item.quantity > item.bought - item.alreadyReturned)) {
++    return 'too_many';
++  }
++  return undefined;
++}
++
++/** Why a return was refused, as the shopper reads it. */
++export function returnMessage(reason: ReturnRefusal): string {
++  switch (reason) {
++    case 'not_delivered':
++      return 'This order can be returned once it is delivered.';
++    case 'too_late':
++      return `Returns are accepted for ${RETURN_WINDOW_DAYS} days after delivery.`;
++    case 'too_many':
++      return 'You cannot return more than you bought.';
++  }
++}
+diff --git a/server/src/routes/returnRequest.test.ts b/server/src/routes/returnRequest.test.ts
+new file mode 100644
+index 0000000..1cdf512
+--- /dev/null
++++ b/server/src/routes/returnRequest.test.ts
+@@ -0,0 +1,259 @@
++import { describe, expect, it } from 'vitest';
++import { Order } from '../entities/Order.ts';
++import { Product } from '../entities/Product.ts';
++import { ReturnRequest } from '../entities/ReturnRequest.ts';
++import { useApi } from '../test/api.ts';
++import type { Visitor } from '../test/api.ts';
++import { expectContract } from '../test/contract.ts';
++import { RETURN_WINDOW_DAYS, refundCents, requestRefundCents, returnProblem } from '../returns.ts';
++
++const MAYA = 'maya.thompson@example.com';
++const STAFF = 'priya@alderandfinch.example';
++
++interface OrderBody {
++  id: number;
++  status: string;
++  totalCents: number;
++  items: { id: number; name: string; quantity: number; returnableQuantity: number }[];
++  returns: { id: number; status: string }[];
++}
++interface ReturnBody {
++  id: number;
++  status: string;
++  refundCents: number;
++  requestedOn: string;
++  decidedOn: string | null;
++  items: { orderItemId: number; quantity: number }[];
++}
++
++describe('returns', () => {
++  const api = useApi();
++  const ordersOf = async (visitor: Visitor) => (await visitor.get<OrderBody[]>('/api/orders')).body;
++  /** Maya's order of today (a Dutch oven, two cups, candles, with WELCOME10), delivered `daysAgo` days ago. */
++  async function deliveredCups(maya: Visitor, daysAgo: number) {
++    const order = (await ordersOf(maya)).find((candidate) => candidate.totalCents === 18393)!;
++    const deliveredOn = new Date(Date.parse('2026-11-27T00:00:00Z') - daysAgo * 86_400_000).toISOString().slice(0, 10);
++    await api.dataSource().getRepository(Order).update({ id: order.id }, { status: 'delivered', deliveredOn });
++    return { order, cups: order.items.find((item) => item.name === 'Stoneware Cup & Saucer')! };
++  }
++  const ask = (visitor: Visitor, orderId: number, items: object[], reason = 'Arrived damaged') =>
++    visitor.post<ReturnBody>(`/api/orders/${orderId}/returns`, { items, reason });
++
++  it('requests the return of one cup and promises 2119', async () => {
++    const maya = await api.as(MAYA);
++    const { order, cups } = await deliveredCups(maya, 3);
++    const answer = await ask(maya, order.id, [{ orderItemId: cups.id, quantity: 1 }]);
++    expectContract('requestReturn', answer);
++    expect(answer.status).toBe(201);
++    expect(answer.body).toMatchObject({
++      orderId: order.id,
++      status: 'requested',
++      reason: 'Arrived damaged',
++      refundCents: 2119,
++      requestedOn: '2026-11-27',
++      decidedOn: null,
++      items: [{ orderItemId: cups.id, quantity: 1 }],
++    });
++    const after = (await maya.get<OrderBody>(`/api/orders/${order.id}`)).body;
++    expect(after.returns).toMatchObject([{ id: answer.body.id, status: 'requested' }]);
++    expect(after.items.find((item) => item.id === cups.id)!.returnableQuantity).toBe(1);
++  });
++
++  it('refuses an order still processing', async () => {
++    const maya = await api.as(MAYA);
++    const order = (await ordersOf(maya)).find((candidate) => candidate.status === 'processing')!;
++    const answer = await ask(maya, order.id, [{ orderItemId: order.items[0]!.id, quantity: 1 }]);
++    expectContract('requestReturn', answer);
++    expect(answer.status).toBe(409);
++    expect(answer.body).toEqual({ error: 'This order can be returned once it is delivered.' });
++    expect(await api.dataSource().getRepository(ReturnRequest).countBy({ orderId: order.id })).toBe(0);
++  });
++
++  it('accepts on the 30th day after delivery and refuses on the 31st', async () => {
++    const maya = await api.as(MAYA);
++    const { order, cups } = await deliveredCups(maya, 31);
++    const late = await ask(maya, order.id, [{ orderItemId: cups.id, quantity: 1 }]);
++    expect(late.status).toBe(409);
++    expect(late.body).toEqual({ error: 'Returns are accepted for 30 days after delivery.' });
++    await deliveredCups(maya, 30);
++    expect((await ask(maya, order.id, [{ orderItemId: cups.id, quantity: 1 }])).status).toBe(201);
++  });
++
++  it('refuses more than was bought, counting pending and approved requests', async () => {
++    const maya = await api.as(MAYA);
++    const { order, cups } = await deliveredCups(maya, 3);
++    expect((await ask(maya, order.id, [{ orderItemId: cups.id, quantity: 3 }])).status).toBe(409);
++    expect((await ask(maya, order.id, [{ orderItemId: cups.id, quantity: 1 }])).status).toBe(201);
++    const tooMany = await ask(maya, order.id, [{ orderItemId: cups.id, quantity: 2 }]);
++    expectContract('requestReturn', tooMany);
++    expect(tooMany.status).toBe(409);
++    expect(tooMany.body).toEqual({ error: 'You cannot return more than you bought.' });
++    // The same line twice in one request counts together.
++    const twice = await ask(maya, order.id, [{ orderItemId: cups.id, quantity: 1 }, { orderItemId: cups.id, quantity: 1 }]);
++    expect(twice.status).toBe(409);
++    expect((await ask(maya, order.id, [{ orderItemId: cups.id, quantity: 1 }])).status).toBe(201);
++  });
++
++  it('counts nothing for a refused request', async () => {
++    const maya = await api.as(MAYA);
++    const staff = await api.as(STAFF);
++    const { order, cups } = await deliveredCups(maya, 3);
++    const first = await ask(maya, order.id, [{ orderItemId: cups.id, quantity: 2 }]);
++    const refused = await staff.patch<ReturnBody>(`/api/admin/returns/${first.body.id}`, { decision: 'refuse' });
++    expectContract('adminDecideReturn', refused);
++    expect(refused.body).toMatchObject({ status: 'refused', decidedOn: '2026-11-27' });
++    expect((await ask(maya, order.id, [{ orderItemId: cups.id, quantity: 2 }])).status).toBe(201);
++  });
++
++  it('refuses an item that is not part of the order, on the items', async () => {
++    const maya = await api.as(MAYA);
++    const { order } = await deliveredCups(maya, 3);
++    const answer = await ask(maya, order.id, [{ orderItemId: 999999, quantity: 1 }]);
++    expectContract('requestReturn', answer);
++    expect(answer.status).toBe(422);
++    expect(answer.body).toEqual({ error: 'Check the highlighted fields', fields: { items: 'This item is not part of the order' } });
++  });
++
++  it('answers 404 for another customer\'s order, staff included: a return is asked by who bought', async () => {
++    const maya = await api.as(MAYA);
++    const { order, cups } = await deliveredCups(maya, 3);
++    for (const other of [await api.as('jordan.blake@example.com'), await api.as(STAFF)]) {
++      const answer = await ask(other, order.id, [{ orderItemId: cups.id, quantity: 1 }]);
++      expectContract('requestReturn', answer);
++      expect(answer.status).toBe(404);
++    }
++    expect((await ask(api, order.id, [{ orderItemId: cups.id, quantity: 1 }])).status).toBe(401);
++  });
++
++  it('never promises back more than was paid for the goods, when the units go back one request at a time', async () => {
++    // Two French presses at 39.50: 7900 of goods and 553 of tax. One alone is 3950 + 277 (the half cent rounds up).
++    const jordan = await api.as('jordan.blake@example.com');
++    const press = await api.dataSource().getRepository(Product).findOneByOrFail({ slug: 'french-press-34-oz' });
++    const placed = await jordan.post<OrderBody & { subtotalCents: number; taxCents: number }>('/api/orders', {
++      items: [{ productId: press.id, quantity: 2 }],
++      paymentPlan: 'full',
++      address: { name: 'Jordan Blake', street: '502 Merrimon Ave', city: 'Asheville', state: 'NC', zip: '28801' },
++    });
++    expect(placed.body).toMatchObject({ subtotalCents: 7900, taxCents: 553 });
++    await api.dataSource().getRepository(Order).update({ id: placed.body.id }, { status: 'delivered', deliveredOn: '2026-11-25' });
++    const line = placed.body.items[0]!;
++
++    const first = await ask(jordan, placed.body.id, [{ orderItemId: line.id, quantity: 1 }]);
++    const second = await ask(jordan, placed.body.id, [{ orderItemId: line.id, quantity: 1 }]);
++    expect(first.body.refundCents).toBe(4227);
++    expect(second.body.refundCents).toBe(4226);
++    expect(first.body.refundCents + second.body.refundCents).toBe(7900 + 553);
++  });
++
++  it('holds the same units for one request only, when two arrive together', async () => {
++    const maya = await api.as(MAYA);
++    const otherTab = await api.as(MAYA);
++    const { order, cups } = await deliveredCups(maya, 3);
++    // The order is held for a moment, so both requests are in flight before either can write:
++    // whoever checks what is left without waiting for the order would let both through.
++    const holder = api.dataSource().createQueryRunner();
++    await holder.startTransaction();
++    await holder.query('select id from orders where id = $1 for update', [order.id]);
++    const both = Promise.all([
++      ask(maya, order.id, [{ orderItemId: cups.id, quantity: 2 }]),
++      ask(otherTab, order.id, [{ orderItemId: cups.id, quantity: 2 }]),
++    ]);
++    await new Promise((resolve) => setTimeout(resolve, 300));
++    await holder.commitTransaction();
++    await holder.release();
++
++    expect((await both).map((answer) => answer.status).sort()).toEqual([201, 409]);
++    expect(await api.dataSource().getRepository(ReturnRequest).countBy({ orderId: order.id })).toBe(1);
++  });
++
++  it('refuses a reason that is only spaces, on its field', async () => {
++    const maya = await api.as(MAYA);
++    const { order, cups } = await deliveredCups(maya, 3);
++    const answer = await ask(maya, order.id, [{ orderItemId: cups.id, quantity: 1 }], '   ');
++    expectContract('requestReturn', answer);
++    expect(answer.status).toBe(422);
++    expect(answer.body).toMatchObject({ fields: { reason: 'Tell us why you are returning it' } });
++    expect(await api.dataSource().getRepository(ReturnRequest).countBy({ orderId: order.id })).toBe(0);
++  });
++
++  it('approving gives the stock back, shows it in the shop and marks the request', async () => {
++    const maya = await api.as(MAYA);
++    const staff = await api.as(STAFF);
++    const { order, cups } = await deliveredCups(maya, 3);
++    const before = (await api.get<{ stock: number }>('/api/products/stoneware-cup-and-saucer')).body.stock;
++    const request = await ask(maya, order.id, [{ orderItemId: cups.id, quantity: 2 }]);
++
++    const approved = await staff.patch<ReturnBody>(`/api/admin/returns/${request.body.id}`, { decision: 'approve' });
++    expectContract('adminDecideReturn', approved);
++    expect(approved.body).toMatchObject({ status: 'approved', decidedOn: '2026-11-27', refundCents: 3960 + 277 });
++    expect((await api.dataSource().getRepository(Product).findOneByOrFail({ slug: 'stoneware-cup-and-saucer' })).stock).toBe(before + 2);
++    expect((await api.get<{ stock: number }>('/api/products/stoneware-cup-and-saucer')).body.stock).toBe(before + 2);
++
++    const again = await staff.patch(`/api/admin/returns/${request.body.id}`, { decision: 'refuse' });
++    expectContract('adminDecideReturn', again);
++    expect(again.status).toBe(409);
++    expect(again.body).toEqual({ error: 'This return was already decided' });
++  });
++});
++
++const cup = { unitPriceCents: 2200, quantity: 2, discountCents: 440 };
++const delivered = { status: 'delivered', deliveredOn: '2026-11-03' };
++const one = [{ quantity: 1, bought: 2, alreadyReturned: 0 }];
++
++describe('the refund of a return request', () => {
++  it('refunds one cup of the mocks: 2119', () => {
++    expect(refundCents(cup, 1)).toBe(2119);
++  });
++
++  it('refunds both cups: price, minus the whole discount, plus tax', () => {
++    expect(refundCents(cup, 2)).toBe(3960 + 277);
++  });
++
++  it('refunds an item bought without a coupon with its tax', () => {
++    expect(refundCents({ unitPriceCents: 5400, quantity: 1, discountCents: 0 }, 1)).toBe(5778);
++  });
++
++  it('a request gives back the refund of its lines', () => {
++    const order = { subtotalCents: 18300, discountCents: 1830, taxCents: 1153 };
++    expect(requestRefundCents(order, [{ item: cup, returned: 1 }], 0)).toBe(2119);
++  });
++
++  it('a request never gives back more than is left of what was paid for the goods', () => {
++    // Two presses at 39.50: 7900 + 553 of tax. Each alone is 3950 + 277, and the two requests must not add up to 8454.
++    const press = { unitPriceCents: 3950, quantity: 2, discountCents: 0 };
++    const order = { subtotalCents: 7900, discountCents: 0, taxCents: 553 };
++    expect(requestRefundCents(order, [{ item: press, returned: 1 }], 0)).toBe(4227);
++    expect(requestRefundCents(order, [{ item: press, returned: 1 }], 4227)).toBe(4226);
++  });
++});
++
++describe('the rules of a return request', () => {
++  it('gives 30 days from the delivery', () => {
++    expect(RETURN_WINDOW_DAYS).toBe(30);
++  });
++
++  it('accepts a delivered order inside the window', () => {
++    expect(returnProblem(delivered, one, '2026-11-27')).toBeUndefined();
++  });
++
++  it('refuses an order that was not delivered', () => {
++    expect(returnProblem({ status: 'processing', deliveredOn: null }, one, '2026-11-27')).toBe('not_delivered');
++    expect(returnProblem({ status: 'shipped', deliveredOn: null }, one, '2026-11-27')).toBe('not_delivered');
++  });
++
++  it('accepts on the 30th day and refuses on the 31st', () => {
++    expect(returnProblem(delivered, one, '2026-12-03')).toBeUndefined();
++    expect(returnProblem(delivered, one, '2026-12-04')).toBe('too_late');
++  });
++
++  it('refuses more than what is left to return', () => {
++    expect(returnProblem(delivered, [{ quantity: 3, bought: 2, alreadyReturned: 0 }], '2026-11-27')).toBe('too_many');
++    expect(returnProblem(delivered, [{ quantity: 2, bought: 2, alreadyReturned: 1 }], '2026-11-27')).toBe('too_many');
++    expect(returnProblem(delivered, [{ quantity: 1, bought: 2, alreadyReturned: 1 }], '2026-11-27')).toBeUndefined();
++  });
++
++  it('refuses a return of nothing', () => {
++    expect(returnProblem(delivered, [], '2026-11-27')).toBe('too_many');
++    expect(returnProblem(delivered, [{ quantity: 0, bought: 2, alreadyReturned: 0 }], '2026-11-27')).toBe('too_many');
++  });
++});
+diff --git a/server/src/routes/returns.ts b/server/src/routes/returns.ts
+new file mode 100644
+index 0000000..30245f2
+--- /dev/null
++++ b/server/src/routes/returns.ts
+@@ -0,0 +1,76 @@
++import { Router } from 'express';
++import type { DataSource } from 'typeorm';
++import { currentUser, requireUser } from '../auth.ts';
++import { today } from '../clock.ts';
++import { Order } from '../entities/Order.ts';
++import { ReturnItem } from '../entities/ReturnItem.ts';
++import { ReturnRequest } from '../entities/ReturnRequest.ts';
++import { ConflictError, NotFoundError, UnprocessableError } from '../errors.ts';
++import { heldByReturns, loadOrder, returnView } from '../orders.ts';
++import { requestRefundCents, returnMessage, returnProblem } from '../returns.ts';
++import { filled } from '../text.ts';
++
++/** A customer asks to send back items of a delivered order. The shop's team decides (see the admin routes). */
++export function returnRoutes(dataSource: DataSource): Router {
++  const router = Router();
++
++  router.post('/orders/:id/returns', requireUser(dataSource), async (req, res) => {
++    const user = currentUser(res);
++    const id = Number(req.params.id);
++    const { items } = req.body as { items: { orderItemId: number; quantity: number }[]; reason: string };
++    const { reason } = filled({ reason: (req.body as { reason: string }).reason }, { reason: 'Tell us why you are returning it' });
++
++    // The same line twice in one request counts together.
++    const wanted = new Map<number, number>();
++    for (const item of items) {
++      wanted.set(item.orderItemId, (wanted.get(item.orderItemId) ?? 0) + item.quantity);
++    }
++
++    // The order is locked while what is left to return is checked and the request is written:
++    // two requests for the same units wait for each other, and the second sees what the first holds.
++    const request = await dataSource.transaction(async (manager) => {
++      // Only who bought asks for a return. For anyone else, the team included, the order is not there.
++      const mine = await manager.findOne(Order, { where: { id, userId: user.id }, lock: { mode: 'pessimistic_write' } });
++      if (!mine) {
++        throw new NotFoundError('Order not found');
++      }
++      const order = (await loadOrder(manager, id))!;
++      const held = heldByReturns(order);
++      const lines = [...wanted].map(([orderItemId, quantity]) => {
++        const bought = order.items.find((item) => item.id === orderItemId);
++        if (!bought) {
++          throw new UnprocessableError({ items: 'This item is not part of the order' });
++        }
++        return { bought, quantity };
++      });
++      const problem = returnProblem(
++        order,
++        lines.map((line) => ({ quantity: line.quantity, bought: line.bought.quantity, alreadyReturned: held.get(line.bought.id) ?? 0 })),
++        today(),
++      );
++      if (problem) {
++        throw new ConflictError(returnMessage(problem));
++      }
++      const promised = order.returns.filter((candidate) => candidate.status !== 'refused').reduce((sum, candidate) => sum + candidate.refundCents, 0);
++      const saved = await manager.save(
++        manager.create(ReturnRequest, {
++          orderId: order.id,
++          status: 'requested',
++          reason,
++          refundCents: requestRefundCents(
++            order,
++            lines.map((line) => ({ item: line.bought, returned: line.quantity })),
++            promised,
++          ),
++          requestedOn: today(),
++          decidedOn: null,
++        }),
++      );
++      saved.items = await manager.save(lines.map((line) => manager.create(ReturnItem, { returnRequestId: saved.id, orderItemId: line.bought.id, quantity: line.quantity })));
++      return saved;
++    });
++    res.status(201).json(returnView(request));
++  });
++
++  return router;
++}

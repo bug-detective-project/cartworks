@@ -1,0 +1,128 @@
+diff --git a/client/src/forms/schemas.ts b/client/src/forms/schemas.ts
+index 38a857e..3fe3440 100644
+--- a/client/src/forms/schemas.ts
++++ b/client/src/forms/schemas.ts
+@@ -26,7 +26,11 @@ const addressParts = {
+ 
+ export const shippingSchema = z.object({
+   name: z.string().trim().min(1, 'Enter the name of who receives the order').max(80, 'Use at most 80 characters'),
+-  ...addressParts,
++  street: addressParts.street,
++  unit: addressParts.unit,
++  city: addressParts.city,
++  state: addressParts.state,
++  zipCode: addressParts.zip,
+   paymentPlan: z.enum(['full', 'pay_in_4']),
+ });
+ export type ShippingValues = z.infer<typeof shippingSchema>;
+diff --git a/client/src/pages/CheckoutPage.tsx b/client/src/pages/CheckoutPage.tsx
+index 0ded94e..ed86657 100644
+--- a/client/src/pages/CheckoutPage.tsx
++++ b/client/src/pages/CheckoutPage.tsx
+@@ -8,7 +8,6 @@ import { ApiError } from '../api/http.ts';
+ import { createOrder } from '../api/orders.ts';
+ import type { Address } from '../api/types.ts';
+ import { forgetDraft, loadDraft, saveDraft } from '../checkoutDraft.ts';
+-import { AddressFields } from '../components/AddressFields.tsx';
+ import { CartNotices } from '../components/CartNotices.tsx';
+ import { CouponField } from '../components/CouponField.tsx';
+ import { cx } from '../components/cx.ts';
+@@ -18,9 +17,8 @@ import { Pill } from '../components/Pill.tsx';
+ import { TextField } from '../components/TextField.tsx';
+ import ui from '../components/ui.module.css';
+ import { formatMoney, formatShortDay } from '../format.ts';
+-import { shippingSchema } from '../forms/schemas.ts';
++import { STATES, shippingSchema } from '../forms/schemas.ts';
+ import type { ShippingValues } from '../forms/schemas.ts';
+-import { applyServerErrors } from '../forms/serverErrors.ts';
+ import { useQuote } from '../hooks/useQuote.ts';
+ import { useResource } from '../hooks/useResource.ts';
+ import { cleared, couponSet } from '../store/cartSlice.ts';
+@@ -29,9 +27,7 @@ import { selectCartItems, selectCouponCode } from '../store/selectors.ts';
+ import { signedOut } from '../store/sessionSlice.ts';
+ import styles from './CheckoutPage.module.css';
+ 
+-const FIELDS = ['name', 'street', 'unit', 'city', 'state', 'zip'] as const;
+-
+-const fromAddress = (address: Address) => ({ street: address.street, unit: address.unit ?? '', city: address.city, state: address.state, zip: address.zip });
++const fromAddress = (address: Address) => ({ street: address.street, unit: address.unit ?? '', city: address.city, state: address.state, zipCode: address.zip });
+ 
+ export function CheckoutPage() {
+   const dispatch = useAppDispatch();
+@@ -47,7 +43,7 @@ export function CheckoutPage() {
+ 
+   const { register, handleSubmit, setError, setValue, reset, control, formState } = useForm<ShippingValues>({
+     resolver: zodResolver(shippingSchema),
+-    defaultValues: { name: user.name, street: '', unit: '', city: '', state: 'NC', zip: '', paymentPlan: 'full', ...draft },
++    defaultValues: { name: user.name, street: '', unit: '', city: '', state: 'NC', zipCode: '', paymentPlan: 'full', ...draft },
+   });
+   const typed = useWatch({ control });
+   const plan = typed.paymentPlan;
+@@ -70,7 +66,7 @@ export function CheckoutPage() {
+   const chooseSaved = (id: number | '') => {
+     const address = saved?.find((candidate) => candidate.id === id);
+     // "A new address" starts from empty fields (the state stays: most orders go to the same one).
+-    const values = address ? fromAddress(address) : { street: '', unit: '', city: '', zip: '' };
++    const values = address ? fromAddress(address) : { street: '', unit: '', city: '', zipCode: '' };
+     for (const [field, value] of Object.entries(values)) {
+       setValue(field as keyof ShippingValues, value, { shouldDirty: true, shouldValidate: address !== undefined && formState.isSubmitted });
+     }
+@@ -88,11 +84,11 @@ export function CheckoutPage() {
+     );
+   }
+ 
+-  const submit = handleSubmit(async ({ paymentPlan, unit, ...address }) => {
++  const submit = handleSubmit(async ({ paymentPlan, unit, zipCode, ...address }) => {
+     setProblem(undefined);
+     try {
+       // The total on screen goes with the order: if a price changed meanwhile, the server refuses instead of charging another total.
+-      const order = await createOrder({ items: toCartLines(items), couponCode, paymentPlan, address: { ...address, unit: unit || null }, expectedTotalCents: quote?.totalCents });
++      const order = await createOrder({ items: toCartLines(items), couponCode, paymentPlan, address: { ...address, unit: unit || null, zip: zipCode }, expectedTotalCents: quote?.totalCents });
+       forgetDraft();
+       await navigate(`/orders/${order.id}`, { state: { placed: true } });
+       dispatch(cleared());
+@@ -112,9 +108,21 @@ export function CheckoutPage() {
+         // The stock or a price changed: the summary shows the totals of now.
+         quoteAgain();
+       }
+-      const message = applyServerErrors(error, setError, FIELDS);
+-      if (message) {
+-        setProblem({ message, cart: error instanceof ApiError && error.fields.items !== undefined });
++      if (!(error instanceof ApiError)) {
++        setProblem({ message: 'Something went wrong. Check your connection and try again.' });
++        return;
++      }
++      if (error.fields.items !== undefined) {
++        setProblem({ message: error.fields.items, cart: true });
++        return;
++      }
++      // The server names each field it refused: the form marks it.
++      const refused = Object.entries(error.fields);
++      for (const [field, message] of refused) {
++        setError(field as keyof ShippingValues, { type: 'server', message });
++      }
++      if (refused.length === 0) {
++        setProblem({ message: error.message });
+       }
+     }
+   });
+@@ -161,7 +169,18 @@ export function CheckoutPage() {
+                 </div>
+               )}
+               <TextField className={ui.col6} label="Full name" autoComplete="name" registration={register('name')} error={formState.errors.name?.message} />
+-              <AddressFields register={register} errors={formState.errors} />
++              <TextField className={ui.col4} label="Street address" autoComplete="address-line1" registration={register('street')} error={formState.errors.street?.message} />
++              <TextField className={ui.col2} label="Apt, suite" autoComplete="address-line2" registration={register('unit')} error={formState.errors.unit?.message} />
++              <TextField className={ui.col2} label="City" autoComplete="address-level2" registration={register('city')} error={formState.errors.city?.message} />
++              <div className={cx(ui.field, ui.col2, formState.errors.state && ui.invalid)}>
++                <label htmlFor="shipping-state">State</label>
++                <select id="shipping-state" autoComplete="address-level1" {...register('state')}>
++                  {STATES.map((state) => (
++                    <option key={state}>{state}</option>
++                  ))}
++                </select>
++              </div>
++              <TextField className={ui.col2} label="ZIP code" inputMode="numeric" autoComplete="postal-code" registration={register('zipCode')} error={formState.errors.zipCode?.message} />
+             </div>
+           </section>
+ 

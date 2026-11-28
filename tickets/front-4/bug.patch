@@ -1,0 +1,22 @@
+diff --git a/client/src/pages/SignInPage.tsx b/client/src/pages/SignInPage.tsx
+index 64bc8c2..439b86e 100644
+--- a/client/src/pages/SignInPage.tsx
++++ b/client/src/pages/SignInPage.tsx
+@@ -18,7 +18,7 @@ import styles from './AuthPage.module.css';
+ export function SignInPage() {
+   const dispatch = useAppDispatch();
+   const navigate = useNavigate();
+-  // Where the visitor was going when the shop asked them to sign in: they go back there, not to the home page.
++  // Where the visitor was going when the shop asked them to sign in: the notice below tells them.
+   const from = (useLocation().state as SignInState | null)?.from;
+   const [problem, setProblem] = useState<string>();
+   const { register, handleSubmit, setError, formState } = useForm<SignInValues>({ resolver: zodResolver(signInSchema), defaultValues: { email: '', password: '' } });
+@@ -27,7 +27,7 @@ export function SignInPage() {
+     setProblem(undefined);
+     try {
+       dispatch(signedIn(await signIn(values)));
+-      await navigate(from ?? '/', { replace: true });
++      await navigate('/', { replace: true });
+     } catch (error) {
+       setProblem(applyServerErrors(error, setError, ['email', 'password']));
+     }

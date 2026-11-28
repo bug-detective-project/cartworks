@@ -1,0 +1,24 @@
+diff --git a/server/src/routes/auth.ts b/server/src/routes/auth.ts
+index 44d5fb9..6555de3 100644
+--- a/server/src/routes/auth.ts
++++ b/server/src/routes/auth.ts
+@@ -5,7 +5,7 @@ import { today } from '../clock.ts';
+ import { User } from '../entities/User.ts';
+ import { ConflictError, FIELDS_MESSAGE, UnauthorizedError, UnprocessableError } from '../errors.ts';
+ import { hashPassword, verifyPassword } from '../passwords.ts';
+-import { SESSION_COOKIE, endSession, startSession } from '../session.ts';
++import { SESSION_COOKIE, startSession } from '../session.ts';
+ import { userView } from '../views.ts';
+ 
+ /** A hash nobody's password matches: an unknown email takes as long to refuse as a wrong password. */
+@@ -45,8 +45,8 @@ export function authRoutes(dataSource: DataSource): Router {
+     res.json(userView(user));
+   });
+ 
+-  router.post('/auth/signout', async (req, res) => {
+-    await endSession(req);
++  router.post('/auth/signout', (_req, res) => {
++    // The browser forgets the session.
+     res.clearCookie(SESSION_COOKIE);
+     res.status(204).end();
+   });

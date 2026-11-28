@@ -1,0 +1,230 @@
+diff --git a/server/src/orders.ts b/server/src/orders.ts
+index c9b510a..db57be6 100644
+--- a/server/src/orders.ts
++++ b/server/src/orders.ts
+@@ -8,7 +8,7 @@ import type { PaymentPlan } from './entities/Order.ts';
+ import { OrderItem } from './entities/OrderItem.ts';
+ import { Product } from './entities/Product.ts';
+ import type { ReturnRequest } from './entities/ReturnRequest.ts';
+-import type { User } from './entities/User.ts';
++import { User } from './entities/User.ts';
+ import { ConflictError, UnprocessableError } from './errors.ts';
+ import { quote } from './pricing.ts';
+ import type { Quote } from './pricing.ts';
+@@ -115,7 +115,12 @@ function stockProblem(product: Product): string {
+   return product.stock === 0 ? `${product.name} is sold out` : `Only ${product.stock} left of ${product.name}`;
+ }
+ 
+-/** Places an order: the order, its installments, and each line with the stock it takes. */
++/**
++ * Places an order: the order, its lines, its installments and the stock taken, all or nothing.
++ * Everything happens inside one transaction, and the products are locked first, in the order of
++ * their ids: two orders for the last units wait for each other, and the second one sees what the
++ * first left. A problem at any step leaves the database exactly as it was.
++ */
+ export async function placeOrder(dataSource: DataSource, user: User, input: OrderInput, today: string): Promise<Order> {
+   const { name, street, city } = filled(
+     { name: input.address.name, street: input.address.street, city: input.address.city },
+@@ -125,66 +130,77 @@ export async function placeOrder(dataSource: DataSource, user: User, input: Orde
+   if (zip) {
+     throw new UnprocessableError({ zip });
+   }
+-  const manager = dataSource.manager;
+-  const ids = [...new Set(input.items.map((item) => item.productId))].sort((a, b) => a - b);
+-  const products = await manager.find(Product, { where: { id: In(ids) }, order: { id: 'ASC' } });
+-  const cart = await priceCart(manager, input, user.id, today, products);
++  return dataSource.transaction(async (manager) => {
++    // A coupon of one use per customer is counted against this customer's earlier orders. The
++    // customer is locked first, so two orders of the same customer wait for each other and the
++    // second one sees the first.
++    if (input.couponCode) {
++      await manager.findOne(User, { where: { id: user.id }, lock: { mode: 'pessimistic_write' } });
++    }
++    const ids = [...new Set(input.items.map((item) => item.productId))].sort((a, b) => a - b);
++    const products = await manager.find(Product, { where: { id: In(ids) }, order: { id: 'ASC' }, lock: { mode: 'pessimistic_write' } });
++    const cart = await priceCart(manager, input, user.id, today, products);
+ 
+-  const { totals } = cart;
+-  // A price, the shipping or a coupon changed after the customer last saw the total: nobody pays a total they did not see.
+-  if (input.expectedTotalCents !== undefined && input.expectedTotalCents !== totals.totalCents) {
+-    throw new ConflictError('A price changed since you opened this page. Check the new total and place the order again.');
+-  }
+-  const order = await manager.save(
+-    manager.create(Order, {
+-      userId: user.id,
+-      status: 'processing',
+-      subtotalCents: totals.subtotalCents,
+-      discountCents: totals.discountCents,
+-      couponCode: cart.coupon?.code ?? null,
+-      shippingCents: totals.shippingCents,
+-      taxCents: totals.taxCents,
+-      totalCents: totals.totalCents,
+-      paymentPlan: input.paymentPlan,
+-      shipName: name,
+-      shipStreet: street,
+-      shipUnit: input.address.unit?.trim() || null,
+-      shipCity: city,
+-      shipState: input.address.state,
+-      shipZip: input.address.zip.trim(),
+-      placedOn: today,
+-      deliveredOn: null,
+-    }),
+-  );
+-  if (input.paymentPlan === 'pay_in_4') {
+-    // The first payment is made with the order.
+-    await manager.save(totals.installments.map((part) => manager.create(Installment, { ...part, orderId: order.id, paidOn: part.sequence === 1 ? today : null })));
+-  }
++    // The same product in two colors is two lines of the cart and one stock.
++    const wanted = new Map<number, number>();
++    for (const line of cart.lines) {
++      wanted.set(line.product.id, (wanted.get(line.product.id) ?? 0) + line.quantity);
++    }
++    for (const line of cart.lines) {
++      if (wanted.get(line.product.id)! > line.product.stock) {
++        throw new ConflictError('Some items are no longer available', { items: stockProblem(line.product) });
++      }
++    }
+ 
+-  // Each line is written with the stock it takes. The same product in two colors is two lines of
+-  // the cart and one stock.
+-  const taken = new Map<number, number>();
+-  for (const [index, line] of cart.lines.entries()) {
+-    const already = taken.get(line.product.id) ?? 0;
+-    if (already + line.quantity > line.product.stock) {
+-      throw new ConflictError('Some items are no longer available', { items: stockProblem(line.product) });
++    const { totals } = cart;
++    // A price, the shipping or a coupon changed after the customer last saw the total: nobody pays a total they did not see.
++    if (input.expectedTotalCents !== undefined && input.expectedTotalCents !== totals.totalCents) {
++      throw new ConflictError('A price changed since you opened this page. Check the new total and place the order again.');
+     }
+-    await manager.save(
+-      manager.create(OrderItem, {
+-        orderId: order.id,
+-        productId: line.product.id,
+-        name: line.product.name,
+-        color: line.color,
+-        image: line.product.images[0] ?? '',
+-        unitPriceCents: line.product.priceCents,
+-        quantity: line.quantity,
+-        discountCents: totals.lineDiscounts[index]!,
++    const order = await manager.save(
++      manager.create(Order, {
++        userId: user.id,
++        status: 'processing',
++        subtotalCents: totals.subtotalCents,
++        discountCents: totals.discountCents,
++        couponCode: cart.coupon?.code ?? null,
++        shippingCents: totals.shippingCents,
++        taxCents: totals.taxCents,
++        totalCents: totals.totalCents,
++        paymentPlan: input.paymentPlan,
++        shipName: name,
++        shipStreet: street,
++        shipUnit: input.address.unit?.trim() || null,
++        shipCity: city,
++        shipState: input.address.state,
++        shipZip: input.address.zip.trim(),
++        placedOn: today,
++        deliveredOn: null,
+       }),
+     );
+-    await manager.decrement(Product, { id: line.product.id }, 'stock', line.quantity);
+-    taken.set(line.product.id, already + line.quantity);
+-  }
+-  return order;
++    await manager.save(
++      cart.lines.map((line, index) =>
++        manager.create(OrderItem, {
++          orderId: order.id,
++          productId: line.product.id,
++          name: line.product.name,
++          color: line.color,
++          image: line.product.images[0] ?? '',
++          unitPriceCents: line.product.priceCents,
++          quantity: line.quantity,
++          discountCents: totals.lineDiscounts[index]!,
++        }),
++      ),
++    );
++    if (input.paymentPlan === 'pay_in_4') {
++      // The first payment is made with the order.
++      await manager.save(totals.installments.map((part) => manager.create(Installment, { ...part, orderId: order.id, paidOn: part.sequence === 1 ? today : null })));
++    }
++    for (const [productId, quantity] of wanted) {
++      await manager.decrement(Product, { id: productId }, 'stock', quantity);
++    }
++    return order;
++  });
+ }
+ 
+ /** An order with everything its page shows. */
+diff --git a/server/src/routes/orderAllOrNothing.test.ts b/server/src/routes/orderAllOrNothing.test.ts
+new file mode 100644
+index 0000000..b973d9c
+--- /dev/null
++++ b/server/src/routes/orderAllOrNothing.test.ts
+@@ -0,0 +1,64 @@
++import { describe, expect, it } from 'vitest';
++import { Installment } from '../entities/Installment.ts';
++import { Order } from '../entities/Order.ts';
++import { OrderItem } from '../entities/OrderItem.ts';
++import { Product } from '../entities/Product.ts';
++import { useApi } from '../test/api.ts';
++import type { Visitor } from '../test/api.ts';
++
++const JORDAN = 'jordan.blake@example.com';
++const address = { name: 'Jordan Blake', street: '502 Merrimon Ave', unit: null, city: 'Asheville', state: 'NC', zip: '28804' };
++
++describe('an order is all or nothing', () => {
++  const api = useApi();
++  const product = (slug: string) => api.dataSource().getRepository(Product).findOneByOrFail({ slug });
++  const stored = async () => ({
++    orders: await api.dataSource().getRepository(Order).count(),
++    items: await api.dataSource().getRepository(OrderItem).count(),
++    installments: await api.dataSource().getRepository(Installment).count(),
++  });
++  const place = (visitor: Visitor, items: object[], paymentPlan = 'full') => visitor.post<{ error?: string; fields?: Record<string, string> }>('/api/orders', { items, paymentPlan, address });
++
++  it('stores nothing and takes no stock when a later item of the cart has run out', async () => {
++    // Two Dutch ovens are there; four French presses are not (three are left).
++    const [oven, press] = [await product('enameled-dutch-oven-5-5-qt'), await product('french-press-34-oz')];
++    const jordan = await api.as(JORDAN);
++    const mine = (await jordan.get<unknown[]>('/api/orders')).body.length;
++    const before = await stored();
++
++    const answer = await place(jordan, [{ productId: oven.id, quantity: 2 }, { productId: press.id, quantity: 4 }], 'pay_in_4');
++    expect(answer.status).toBe(409);
++    expect(answer.body.fields).toEqual({ items: 'Only 3 left of French Press, 34 oz' });
++
++    expect(await stored()).toEqual(before);
++    expect((await product('enameled-dutch-oven-5-5-qt')).stock).toBe(oven.stock);
++    expect((await product('french-press-34-oz')).stock).toBe(press.stock);
++    expect((await jordan.get<unknown[]>('/api/orders')).body).toHaveLength(mine);
++  });
++
++  it('stores nothing when the only item is sold out', async () => {
++    const candles = await product('beeswax-taper-candles');
++    const before = await stored();
++    expect((await place(await api.as(JORDAN), [{ productId: candles.id, quantity: 1 }])).status).toBe(409);
++    expect(await stored()).toEqual(before);
++  });
++
++  it('never sells the same last units twice, when two orders arrive together', async () => {
++    const press = await product('french-press-34-oz');
++    const [first, second] = await Promise.all([
++      place(await api.as(JORDAN), [{ productId: press.id, quantity: 2 }]),
++      place(await api.as('elena.ruiz@example.com'), [{ productId: press.id, quantity: 2 }]),
++    ]);
++    expect([first.status, second.status].sort()).toEqual([201, 409]);
++    expect((await product('french-press-34-oz')).stock).toBe(press.stock - 2);
++  });
++
++  it('stores the order, its lines and the stock it takes together when everything is there', async () => {
++    const [oven, press] = [await product('enameled-dutch-oven-5-5-qt'), await product('french-press-34-oz')];
++    const before = await stored();
++    expect((await place(await api.as(JORDAN), [{ productId: oven.id, quantity: 1 }, { productId: press.id, quantity: 3 }])).status).toBe(201);
++    expect(await stored()).toEqual({ ...before, orders: before.orders + 1, items: before.items + 2 });
++    expect((await product('enameled-dutch-oven-5-5-qt')).stock).toBe(oven.stock - 1);
++    expect((await product('french-press-34-oz')).stock).toBe(0);
++  });
++});

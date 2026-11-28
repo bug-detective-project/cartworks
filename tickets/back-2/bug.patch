@@ -1,0 +1,26 @@
+diff --git a/server/src/money.ts b/server/src/money.ts
+index 7033da4..dbaa3c4 100644
+--- a/server/src/money.ts
++++ b/server/src/money.ts
+@@ -31,18 +31,13 @@ export interface InstallmentPlan {
+   amountCents: number;
+ }
+ 
+-/**
+- * Pay in 4: four payments two weeks apart, the first on the day of the order. A total that does
+- * not divide by four leaves cents over, and they go on the first payment, so the four always add
+- * up to the total.
+- */
++/** Pay in 4: four equal payments two weeks apart, the first on the day of the order. */
+ export function installments(totalCents: number, placedOn: string): InstallmentPlan[] {
+-  const each = Math.floor(totalCents / INSTALLMENTS);
+-  const left = totalCents - each * INSTALLMENTS;
++  const each = Math.round(totalCents / INSTALLMENTS);
+   return Array.from({ length: INSTALLMENTS }, (_, index) => ({
+     sequence: index + 1,
+     dueOn: addDays(placedOn, index * INSTALLMENT_INTERVAL_DAYS),
+-    amountCents: index === 0 ? each + left : each,
++    amountCents: each,
+   }));
+ }
+ 

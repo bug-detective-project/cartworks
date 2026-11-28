@@ -1,0 +1,78 @@
+diff --git a/server/src/routes/admin.ts b/server/src/routes/admin.ts
+index 2656848..7cdd284 100644
+--- a/server/src/routes/admin.ts
++++ b/server/src/routes/admin.ts
+@@ -56,8 +56,7 @@ export function adminRoutes(dataSource: DataSource, cache: ProductCache): Router
+       [day],
+     );
+     res.json({
+-      // The total of the day, ready for the screen.
+-      salesTodayCents: (Number(sales?.total ?? 0) / 100).toFixed(2),
++      salesTodayCents: Number(sales?.total ?? 0),
+       ordersToday: Number(sales?.orders ?? 0),
+       toShip: await dataSource.getRepository(Order).countBy({ status: 'processing' }),
+       returnRequests: await dataSource.getRepository(ReturnRequest).countBy({ status: 'requested' }),
+diff --git a/server/src/routes/contractAnswers.test.ts b/server/src/routes/contractAnswers.test.ts
+new file mode 100644
+index 0000000..4cb0c0b
+--- /dev/null
++++ b/server/src/routes/contractAnswers.test.ts
+@@ -0,0 +1,43 @@
++import { Not } from 'typeorm';
++import { describe, expect, it } from 'vitest';
++import { Order } from '../entities/Order.ts';
++import { useApi } from '../test/api.ts';
++import { TODAY } from '../test/api.ts';
++import { expectContract } from '../test/contract.ts';
++
++const MAYA = 'maya.thompson@example.com';
++const STAFF = 'priya@alderandfinch.example';
++
++/** The contract (server/openapi.yaml) is what the screens and every other client are written against. */
++describe('answers that must be the ones the contract describes', () => {
++  const api = useApi();
++
++  it('the summary of the day gives the sales in whole cents, as every amount of the API', async () => {
++    const answer = await (await api.as(STAFF)).get<{ salesTodayCents: unknown }>('/api/admin/summary');
++    expect(answer.status).toBe(200);
++    expectContract('adminSummary', answer);
++
++    const today = await api.dataSource().getRepository(Order).findBy({ placedOn: TODAY, status: Not('canceled') });
++    expect(today.length).toBeGreaterThan(0);
++    expect(answer.body.salesTodayCents).toBe(today.reduce((sum, order) => sum + order.totalCents, 0));
++  });
++
++  it('a wrong current password is refused with 422 on its field, and the password stays', async () => {
++    const maya = await api.as(MAYA);
++    const answer = await maya.put<{ fields?: Record<string, string> }>('/api/me/password', { currentPassword: 'not-this-one', newPassword: 'a-brand-new-password' });
++    expect(answer.status).toBe(422);
++    expectContract('changePassword', answer);
++    expect(answer.body.fields).toEqual({ currentPassword: 'This is not your current password' });
++
++    expect((await api.post('/api/auth/signin', { email: MAYA, password: 'cartworks-demo' })).status).toBe(200);
++    expect((await api.post('/api/auth/signin', { email: MAYA, password: 'a-brand-new-password' })).status).toBe(401);
++  });
++
++  it('the right current password changes it, with 204 and no body', async () => {
++    const maya = await api.as(MAYA);
++    const answer = await maya.put('/api/me/password', { currentPassword: 'cartworks-demo', newPassword: 'a-brand-new-password' });
++    expect(answer.status).toBe(204);
++    expectContract('changePassword', answer);
++    expect((await api.post('/api/auth/signin', { email: MAYA, password: 'a-brand-new-password' })).status).toBe(200);
++  });
++});
+diff --git a/server/src/routes/me.ts b/server/src/routes/me.ts
+index 57948bf..8545b3e 100644
+--- a/server/src/routes/me.ts
++++ b/server/src/routes/me.ts
+@@ -44,9 +44,7 @@ export function meRoutes(dataSource: DataSource): Router {
+     const user = currentUser(res);
+     const { currentPassword, newPassword } = req.body as { currentPassword: string; newPassword: string };
+     if (!(await verifyPassword(currentPassword, user.passwordHash))) {
+-      // Nothing changes; the screen is told why.
+-      res.json({ changed: false, reason: 'This is not your current password' });
+-      return;
++      throw new UnprocessableError({ currentPassword: 'This is not your current password' });
+     }
+     user.passwordHash = await hashPassword(newPassword);
+     await users.save(user);

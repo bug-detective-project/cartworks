@@ -1,0 +1,170 @@
+diff --git a/server/src/app.ts b/server/src/app.ts
+index af3acc7..29284e2 100644
+--- a/server/src/app.ts
++++ b/server/src/app.ts
+@@ -13,7 +13,6 @@ import { cartRoutes } from './routes/cart.ts';
+ import { meRoutes } from './routes/me.ts';
+ import { orderRoutes } from './routes/orders.ts';
+ import { productRoutes } from './routes/products.ts';
+-import { returnRoutes } from './routes/returns.ts';
+ import { reviewRoutes } from './routes/reviews.ts';
+ import { sessionMiddleware } from './session.ts';
+ 
+@@ -44,7 +43,6 @@ export function createApp(deps: AppDeps): express.Express {
+   app.use('/api', reviewRoutes(deps.dataSource, products));
+   app.use('/api', cartRoutes(deps.dataSource));
+   app.use('/api', orderRoutes(deps.dataSource, products));
+-  app.use('/api', returnRoutes(deps.dataSource));
+   app.use('/api', adminRoutes(deps.dataSource, products));
+ 
+   app.use((_req, res) => {
+diff --git a/server/src/returns.ts b/server/src/returns.ts
+index 7fdf73f..f037f42 100644
+--- a/server/src/returns.ts
++++ b/server/src/returns.ts
+@@ -1,11 +1,5 @@
+-import { daysBetween } from './clock.ts';
+ import { taxCents } from './money.ts';
+ 
+-/** A delivered order may be returned for this many days, the last one included. */
+-export const RETURN_WINDOW_DAYS = 30;
+-
+-export type ReturnRefusal = 'not_delivered' | 'too_late' | 'too_many';
+-
+ /**
+  * What the shop gives back for some units of an order line: their price, minus the part of the
+  * coupon those units carried (rounded down, in the shopper's favor), plus the tax paid on the rest.
+@@ -15,51 +9,3 @@ export function refundCents(item: { unitPriceCents: number; quantity: number; di
+   const net = item.unitPriceCents * returned - discount;
+   return net + taxCents(net);
+ }
+-
+-/**
+- * What one request gives back: the refund of each of its lines, and never more than what is left of
+- * what the customer paid for the goods (their price, less the coupon, plus the tax; shipping is not
+- * given back). Each line rounds its own tax, so without this limit the units of an order sent back
+- * one request at a time could add up to a cent more than the order's.
+- */
+-export function requestRefundCents(
+-  order: { subtotalCents: number; discountCents: number; taxCents: number },
+-  lines: readonly { item: { unitPriceCents: number; quantity: number; discountCents: number }; returned: number }[],
+-  /** What the pending and approved requests of the order already give back. */
+-  alreadyPromisedCents: number,
+-): number {
+-  const left = order.subtotalCents - order.discountCents + order.taxCents - alreadyPromisedCents;
+-  const asked = lines.reduce((sum, line) => sum + refundCents(line.item, line.returned), 0);
+-  return Math.max(0, Math.min(asked, left));
+-}
+-
+-/** Why a return cannot be asked for; undefined when it can. */
+-export function returnProblem(
+-  order: { status: string; deliveredOn: string | null },
+-  /** Per line: how many units go back, how many were bought, how many pending or approved requests already hold. */
+-  items: readonly { quantity: number; bought: number; alreadyReturned: number }[],
+-  today: string,
+-): ReturnRefusal | undefined {
+-  if (order.status !== 'delivered' || order.deliveredOn === null) {
+-    return 'not_delivered';
+-  }
+-  if (daysBetween(order.deliveredOn, today) > RETURN_WINDOW_DAYS) {
+-    return 'too_late';
+-  }
+-  if (items.length === 0 || items.some((item) => item.quantity < 1 || item.quantity > item.bought - item.alreadyReturned)) {
+-    return 'too_many';
+-  }
+-  return undefined;
+-}
+-
+-/** Why a return was refused, as the shopper reads it. */
+-export function returnMessage(reason: ReturnRefusal): string {
+-  switch (reason) {
+-    case 'not_delivered':
+-      return 'This order can be returned once it is delivered.';
+-    case 'too_late':
+-      return `Returns are accepted for ${RETURN_WINDOW_DAYS} days after delivery.`;
+-    case 'too_many':
+-      return 'You cannot return more than you bought.';
+-  }
+-}
+diff --git a/server/src/routes/returns.ts b/server/src/routes/returns.ts
+deleted file mode 100644
+index 30245f2..0000000
+--- a/server/src/routes/returns.ts
++++ /dev/null
+@@ -1,76 +0,0 @@
+-import { Router } from 'express';
+-import type { DataSource } from 'typeorm';
+-import { currentUser, requireUser } from '../auth.ts';
+-import { today } from '../clock.ts';
+-import { Order } from '../entities/Order.ts';
+-import { ReturnItem } from '../entities/ReturnItem.ts';
+-import { ReturnRequest } from '../entities/ReturnRequest.ts';
+-import { ConflictError, NotFoundError, UnprocessableError } from '../errors.ts';
+-import { heldByReturns, loadOrder, returnView } from '../orders.ts';
+-import { requestRefundCents, returnMessage, returnProblem } from '../returns.ts';
+-import { filled } from '../text.ts';
+-
+-/** A customer asks to send back items of a delivered order. The shop's team decides (see the admin routes). */
+-export function returnRoutes(dataSource: DataSource): Router {
+-  const router = Router();
+-
+-  router.post('/orders/:id/returns', requireUser(dataSource), async (req, res) => {
+-    const user = currentUser(res);
+-    const id = Number(req.params.id);
+-    const { items } = req.body as { items: { orderItemId: number; quantity: number }[]; reason: string };
+-    const { reason } = filled({ reason: (req.body as { reason: string }).reason }, { reason: 'Tell us why you are returning it' });
+-
+-    // The same line twice in one request counts together.
+-    const wanted = new Map<number, number>();
+-    for (const item of items) {
+-      wanted.set(item.orderItemId, (wanted.get(item.orderItemId) ?? 0) + item.quantity);
+-    }
+-
+-    // The order is locked while what is left to return is checked and the request is written:
+-    // two requests for the same units wait for each other, and the second sees what the first holds.
+-    const request = await dataSource.transaction(async (manager) => {
+-      // Only who bought asks for a return. For anyone else, the team included, the order is not there.
+-      const mine = await manager.findOne(Order, { where: { id, userId: user.id }, lock: { mode: 'pessimistic_write' } });
+-      if (!mine) {
+-        throw new NotFoundError('Order not found');
+-      }
+-      const order = (await loadOrder(manager, id))!;
+-      const held = heldByReturns(order);
+-      const lines = [...wanted].map(([orderItemId, quantity]) => {
+-        const bought = order.items.find((item) => item.id === orderItemId);
+-        if (!bought) {
+-          throw new UnprocessableError({ items: 'This item is not part of the order' });
+-        }
+-        return { bought, quantity };
+-      });
+-      const problem = returnProblem(
+-        order,
+-        lines.map((line) => ({ quantity: line.quantity, bought: line.bought.quantity, alreadyReturned: held.get(line.bought.id) ?? 0 })),
+-        today(),
+-      );
+-      if (problem) {
+-        throw new ConflictError(returnMessage(problem));
+-      }
+-      const promised = order.returns.filter((candidate) => candidate.status !== 'refused').reduce((sum, candidate) => sum + candidate.refundCents, 0);
+-      const saved = await manager.save(
+-        manager.create(ReturnRequest, {
+-          orderId: order.id,
+-          status: 'requested',
+-          reason,
+-          refundCents: requestRefundCents(
+-            order,
+-            lines.map((line) => ({ item: line.bought, returned: line.quantity })),
+-            promised,
+-          ),
+-          requestedOn: today(),
+-          decidedOn: null,
+-        }),
+-      );
+-      saved.items = await manager.save(lines.map((line) => manager.create(ReturnItem, { returnRequestId: saved.id, orderItemId: line.bought.id, quantity: line.quantity })));
+-      return saved;
+-    });
+-    res.status(201).json(returnView(request));
+-  });
+-
+-  return router;
+-}

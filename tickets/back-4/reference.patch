@@ -1,0 +1,97 @@
+diff --git a/server/src/routes/me.ts b/server/src/routes/me.ts
+index 1d023fb..8545b3e 100644
+--- a/server/src/routes/me.ts
++++ b/server/src/routes/me.ts
+@@ -17,24 +17,27 @@ export function meRoutes(dataSource: DataSource): Router {
+ 
+   router.patch('/me', async (req, res) => {
+     const user = currentUser(res);
+-    const changes = req.body as { name?: string; email?: string; phone?: string | null };
+-    if (changes.name !== undefined) {
+-      changes.name = changes.name.trim();
+-      if (changes.name === '') {
++    // Only these three may be changed here. The body is never copied onto the account: its role,
++    // its id and its password hash are not the customer's to send.
++    const { name, email, phone } = req.body as { name?: string; email?: string; phone?: string | null };
++    if (name !== undefined) {
++      const trimmed = name.trim();
++      if (trimmed === '') {
+         throw new UnprocessableError({ name: 'Enter your name' });
+       }
++      user.name = trimmed;
+     }
+-    if (changes.email !== undefined) {
+-      changes.email = changes.email.trim().toLowerCase();
+-      if (await users.existsBy({ email: changes.email, id: Not(user.id) })) {
++    if (email !== undefined) {
++      const address = email.trim().toLowerCase();
++      if (await users.existsBy({ email: address, id: Not(user.id) })) {
+         throw new ConflictError(FIELDS_MESSAGE, { email: 'An account with this email already exists' });
+       }
++      user.email = address;
+     }
+-    if (changes.phone !== undefined) {
+-      changes.phone = changes.phone?.trim() || null;
++    if (phone !== undefined) {
++      user.phone = phone?.trim() || null;
+     }
+-    // Whatever the profile form sent goes onto the account.
+-    res.json(userView(await users.save(Object.assign(user, changes))));
++    res.json(userView(await users.save(user)));
+   });
+ 
+   router.put('/me/password', async (req, res) => {
+diff --git a/server/src/routes/profileRole.test.ts b/server/src/routes/profileRole.test.ts
+new file mode 100644
+index 0000000..e8c5705
+--- /dev/null
++++ b/server/src/routes/profileRole.test.ts
+@@ -0,0 +1,48 @@
++import { describe, expect, it } from 'vitest';
++import { User } from '../entities/User.ts';
++import { useApi } from '../test/api.ts';
++
++const MAYA = 'maya.thompson@example.com';
++const OWNER = 'daniel@alderandfinch.example';
++
++describe('what a customer may change in their own profile', () => {
++  const api = useApi();
++  const users = () => api.dataSource().getRepository(User);
++
++  it('does not take a role from the request: the customer stays a customer', async () => {
++    const maya = await api.as(MAYA);
++    for (const role of ['owner', 'staff', 'admin']) {
++      const answer = await maya.patch<{ role: string }>('/api/me', { name: 'Maya Thompson', role });
++      expect(answer.body.role, role).toBe('customer');
++    }
++    expect((await users().findOneByOrFail({ email: MAYA })).role).toBe('customer');
++  });
++
++  it('keeps the store admin closed to a customer who sent a role', async () => {
++    const maya = await api.as(MAYA);
++    await maya.patch('/api/me', { role: 'owner' });
++    for (const url of ['/api/admin/summary', '/api/admin/orders', '/api/admin/users']) {
++      expect((await maya.get(url)).status, url).toBe(403);
++    }
++  });
++
++  it('does not take an id or a password hash from the request either', async () => {
++    const maya = await api.as(MAYA);
++    const before = await users().findOneByOrFail({ email: MAYA });
++    const owner = await users().findOneByOrFail({ email: OWNER });
++    await maya.patch('/api/me', { phone: '(828) 555-0199', id: owner.id, passwordHash: 'x', joinedOn: '2020-01-01' });
++
++    const after = await users().findOneByOrFail({ email: MAYA });
++    expect(after).toMatchObject({ id: before.id, passwordHash: before.passwordHash, joinedOn: before.joinedOn, phone: '(828) 555-0199' });
++    // The owner's account is still the owner's.
++    expect(await users().findOneByOrFail({ id: owner.id })).toMatchObject({ email: OWNER, role: 'owner' });
++    expect((await api.post('/api/auth/signin', { email: MAYA, password: 'cartworks-demo' })).status).toBe(200);
++  });
++
++  it('still changes the name, the email and the phone', async () => {
++    const maya = await api.as(MAYA);
++    const answer = await maya.patch('/api/me', { name: '  Maya T. Reed ', email: 'Maya.Reed@Example.com', phone: null });
++    expect(answer.status).toBe(200);
++    expect(answer.body).toMatchObject({ name: 'Maya T. Reed', email: 'maya.reed@example.com', phone: null, role: 'customer' });
++  });
++});

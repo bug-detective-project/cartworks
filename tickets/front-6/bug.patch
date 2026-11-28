@@ -1,0 +1,418 @@
+diff --git a/client/src/components/CartDrawer.tsx b/client/src/components/CartDrawer.tsx
+index c661013..5ca4cda 100644
+--- a/client/src/components/CartDrawer.tsx
++++ b/client/src/components/CartDrawer.tsx
+@@ -1,11 +1,15 @@
+-import { useRef } from 'react';
++import { useRef, useState } from 'react';
++import type { FormEvent } from 'react';
+ import { Link } from 'react-router';
++import { toCartLines, validateCoupon } from '../api/cart.ts';
++import { ApiError } from '../api/http.ts';
+ import { formatMoney, plural } from '../format.ts';
+ import { useDialog } from '../hooks/useDialog.ts';
+-import { useAppSelector } from '../store/hooks.ts';
+-import { selectCartCount, selectCartItems, selectCartSubtotalCents } from '../store/selectors.ts';
++import { couponSet } from '../store/cartSlice.ts';
++import { useAppDispatch, useAppSelector } from '../store/hooks.ts';
++import { selectCartCount, selectCartItems, selectCartSubtotalCents, selectCouponCode } from '../store/selectors.ts';
+ import styles from './CartDrawer.module.css';
+-import { CouponField } from './CouponField.tsx';
++import couponStyles from './CouponField.module.css';
+ import { cx } from './cx.ts';
+ import { Icon } from './Icon.tsx';
+ import ui from './ui.module.css';
+@@ -17,6 +21,33 @@ export function CartDrawer({ onClose }: { onClose: () => void }) {
+   const subtotal = useAppSelector(selectCartSubtotalCents);
+   const closeButtonRef = useRef<HTMLButtonElement>(null);
+   const drawerRef = useDialog<HTMLElement>(onClose, closeButtonRef);
++  const dispatch = useAppDispatch();
++  const couponCode = useAppSelector(selectCouponCode);
++
++  const [couponError, setCouponError] = useState<string | null>(null);
++  const [checking, setChecking] = useState(false);
++  const applyCoupon = async (event: FormEvent<HTMLFormElement>) => {
++    event.preventDefault();
++    const wanted = String(new FormData(event.currentTarget).get('code') ?? '').trim();
++    if (wanted === '') {
++      setCouponError('Enter a coupon code');
++      return;
++    }
++    setChecking(true);
++    setCouponError(null);
++    try {
++      const accepted = await validateCoupon(wanted, toCartLines(items));
++      dispatch(couponSet(accepted.code));
++    } catch (reason) {
++      setCouponError(reason instanceof ApiError ? (reason.fields.code ?? reason.message) : 'The coupon could not be checked. Try again.');
++    } finally {
++      setChecking(false);
++    }
++  };
++  const removeCoupon = () => {
++    setCouponError(null);
++    dispatch(couponSet(null));
++  };
+ 
+   return (
+     <>
+@@ -60,7 +91,38 @@ export function CartDrawer({ onClose }: { onClose: () => void }) {
+                   ))}
+                 </ul>
+                 <footer className={styles.foot}>
+-                  <CouponField />
++                  {couponCode
++                    ? (
++                        <div className={ui.stack} style={{ gap: 8 }}>
++                          <span className={ui.label}>Coupon code</span>
++                          <div className={couponStyles.applied}>
++                            <span className={ui.row} style={{ gap: 8 }}>
++                              <Icon name="tag" />
++                              <span>{couponCode}</span>
++                            </span>
++                            <button type="button" className={cx(ui.btn, ui.ghost, ui.sm)} aria-label="Remove coupon" onClick={removeCoupon}>
++                              Remove
++                            </button>
++                          </div>
++                        </div>
++                      )
++                    : (
++                        <form className={cx(ui.field, couponError && ui.invalid)} onSubmit={(event) => void applyCoupon(event)} noValidate>
++                          <label htmlFor="drawer-coupon">Coupon code</label>
++                          <div className={couponStyles.row}>
++                            <input id="drawer-coupon" name="code" placeholder="Enter code" autoComplete="off" aria-invalid={couponError ? true : undefined} aria-describedby={couponError ? 'drawer-coupon-error' : undefined} />
++                            <button type="submit" className={ui.btn} disabled={checking}>
++                              Apply
++                            </button>
++                          </div>
++                          {couponError && (
++                            <span id="drawer-coupon-error" className={ui.error} role="alert">
++                              <Icon name="alert" size={15} />
++                              {couponError}
++                            </span>
++                          )}
++                        </form>
++                      )}
+                   <div className={cx(ui.row, ui.between)}>
+                     <span className={ui.muted}>Subtotal</span>
+                     <b className={styles.subtotal}>{formatMoney(subtotal)}</b>
+diff --git a/client/src/components/CouponField.tsx b/client/src/components/CouponField.tsx
+deleted file mode 100644
+index 947f78b..0000000
+--- a/client/src/components/CouponField.tsx
++++ /dev/null
+@@ -1,52 +0,0 @@
+-import { useId } from 'react';
+-import type { FormEvent } from 'react';
+-import { useCoupon } from '../hooks/useCoupon.ts';
+-import { cx } from './cx.ts';
+-import { Icon } from './Icon.tsx';
+-import styles from './CouponField.module.css';
+-import ui from './ui.module.css';
+-
+-/** The coupon of the cart: a field to apply a code, or the code that is applied with a way to remove it. */
+-export function CouponField({ description }: { description?: string }) {
+-  const coupon = useCoupon();
+-  const id = useId();
+-
+-  if (coupon.code) {
+-    return (
+-      <div className={ui.stack} style={{ gap: 8 }}>
+-        <span className={ui.label}>Coupon code</span>
+-        <div className={styles.applied}>
+-          <span className={ui.row} style={{ gap: 8 }}>
+-            <Icon name="tag" />
+-            <span>{description ? `${coupon.code} · ${description}` : coupon.code}</span>
+-          </span>
+-          <button type="button" className={cx(ui.btn, ui.ghost, ui.sm)} aria-label="Remove coupon" onClick={coupon.remove}>
+-            Remove
+-          </button>
+-        </div>
+-      </div>
+-    );
+-  }
+-
+-  const submit = (event: FormEvent<HTMLFormElement>) => {
+-    event.preventDefault();
+-    void coupon.apply(String(new FormData(event.currentTarget).get('code') ?? ''));
+-  };
+-  return (
+-    <form className={cx(ui.field, coupon.error && ui.invalid)} onSubmit={submit} noValidate>
+-      <label htmlFor={id}>Coupon code</label>
+-      <div className={styles.row}>
+-        <input id={id} name="code" placeholder="Enter code" autoComplete="off" aria-invalid={coupon.error ? true : undefined} aria-describedby={coupon.error ? `${id}-error` : undefined} />
+-        <button type="submit" className={ui.btn} disabled={coupon.pending}>
+-          Apply
+-        </button>
+-      </div>
+-      {coupon.error && (
+-        <span id={`${id}-error`} className={ui.error} role="alert">
+-          <Icon name="alert" size={15} />
+-          {coupon.error}
+-        </span>
+-      )}
+-    </form>
+-  );
+-}
+diff --git a/client/src/hooks/useCoupon.ts b/client/src/hooks/useCoupon.ts
+deleted file mode 100644
+index d4f439c..0000000
+--- a/client/src/hooks/useCoupon.ts
++++ /dev/null
+@@ -1,57 +0,0 @@
+-import { useCallback, useState } from 'react';
+-import { toCartLines, validateCoupon } from '../api/cart.ts';
+-import { ApiError } from '../api/http.ts';
+-import { couponSet } from '../store/cartSlice.ts';
+-import { useAppDispatch, useAppSelector } from '../store/hooks.ts';
+-import { selectCartItems, selectCouponCode } from '../store/selectors.ts';
+-
+-export interface CouponControl {
+-  /** The coupon of the cart, or null. */
+-  code: string | null;
+-  /** Why the last code tried was refused, for the field. */
+-  error: string | null;
+-  pending: boolean;
+-  apply: (code: string) => Promise<void>;
+-  remove: () => void;
+-}
+-
+-/**
+- * The coupon of the cart, for every screen that shows it (the drawer, the cart page, the checkout).
+- * A code is kept only after the server accepts it for this cart; a refused one changes nothing and
+- * leaves the reason in `error`. The discount itself always comes from the server's quote.
+- */
+-export function useCoupon(): CouponControl {
+-  const dispatch = useAppDispatch();
+-  const code = useAppSelector(selectCouponCode);
+-  const items = useAppSelector(selectCartItems);
+-  const [error, setError] = useState<string | null>(null);
+-  const [pending, setPending] = useState(false);
+-
+-  const apply = useCallback(
+-    async (typed: string) => {
+-      const wanted = typed.trim();
+-      if (wanted === '') {
+-        setError('Enter a coupon code');
+-        return;
+-      }
+-      setPending(true);
+-      setError(null);
+-      try {
+-        const accepted = await validateCoupon(wanted, toCartLines(items));
+-        dispatch(couponSet(accepted.code));
+-      } catch (problem) {
+-        setError(problem instanceof ApiError ? (problem.fields.code ?? problem.message) : 'The coupon could not be checked. Try again.');
+-      } finally {
+-        setPending(false);
+-      }
+-    },
+-    [dispatch, items],
+-  );
+-
+-  const remove = useCallback(() => {
+-    setError(null);
+-    dispatch(couponSet(null));
+-  }, [dispatch]);
+-
+-  return { code, error, pending, apply, remove };
+-}
+diff --git a/client/src/pages/CartPage.tsx b/client/src/pages/CartPage.tsx
+index c2ce56c..a449032 100644
+--- a/client/src/pages/CartPage.tsx
++++ b/client/src/pages/CartPage.tsx
+@@ -1,8 +1,11 @@
+ import { useState } from 'react';
++import type { FormEvent } from 'react';
+ import { Link } from 'react-router';
++import { toCartLines, validateCoupon } from '../api/cart.ts';
++import { ApiError } from '../api/http.ts';
+ import { CartNotices } from '../components/CartNotices.tsx';
+ import { ConfirmDialog } from '../components/ConfirmDialog.tsx';
+-import { CouponField } from '../components/CouponField.tsx';
++import couponStyles from '../components/CouponField.module.css';
+ import { cx } from '../components/cx.ts';
+ import { Icon } from '../components/Icon.tsx';
+ import { OrderSummary } from '../components/OrderSummary.tsx';
+@@ -12,10 +15,10 @@ import ui from '../components/ui.module.css';
+ import { formatMoney, plural } from '../format.ts';
+ import { useQuote } from '../hooks/useQuote.ts';
+ import { FREE_SHIPPING_FROM_CENTS, smallestInstallment } from '../money.ts';
+-import { quantityChanged, removed } from '../store/cartSlice.ts';
++import { couponSet, quantityChanged, removed } from '../store/cartSlice.ts';
+ import type { CartItem } from '../store/cartSlice.ts';
+ import { useAppDispatch, useAppSelector } from '../store/hooks.ts';
+-import { selectCartCount, selectCartItems } from '../store/selectors.ts';
++import { selectCartCount, selectCartItems, selectCouponCode } from '../store/selectors.ts';
+ import styles from './CartPage.module.css';
+ 
+ export function CartPage() {
+@@ -24,6 +27,32 @@ export function CartPage() {
+   const count = useAppSelector(selectCartCount);
+   const { quote, error, gone } = useQuote();
+   const [removing, setRemoving] = useState<CartItem | null>(null);
++  const couponCode = useAppSelector(selectCouponCode);
++
++  const [promoError, setPromoError] = useState<string | null>(null);
++  const [applying, setApplying] = useState(false);
++  const applyCoupon = async (event: FormEvent<HTMLFormElement>) => {
++    event.preventDefault();
++    const wanted = String(new FormData(event.currentTarget).get('code') ?? '').trim();
++    if (wanted === '') {
++      setPromoError('Enter a coupon code');
++      return;
++    }
++    setApplying(true);
++    setPromoError(null);
++    try {
++      const accepted = await validateCoupon(wanted, toCartLines(items));
++      dispatch(couponSet(accepted.code));
++    } catch (reason) {
++      setPromoError(reason instanceof ApiError ? (reason.fields.code ?? reason.message) : 'The coupon could not be checked. Try again.');
++    } finally {
++      setApplying(false);
++    }
++  };
++  const removeCoupon = () => {
++    setPromoError(null);
++    dispatch(couponSet(null));
++  };
+ 
+   if (items.length === 0) {
+     return (
+@@ -105,7 +134,38 @@ export function CartPage() {
+ 
+         <aside className={cx(ui.card, ui.pad, ui.stack, styles.summary)} aria-label="Order summary">
+           <h2>Order summary</h2>
+-          <CouponField description={quote?.coupon?.description} />
++          {couponCode
++            ? (
++                <div className={ui.stack} style={{ gap: 8 }}>
++                  <span className={ui.label}>Coupon code</span>
++                  <div className={couponStyles.applied}>
++                    <span className={ui.row} style={{ gap: 8 }}>
++                      <Icon name="tag" />
++                      <span>{quote?.coupon?.description ? `${couponCode} · ${quote.coupon.description}` : couponCode}</span>
++                    </span>
++                    <button type="button" className={cx(ui.btn, ui.ghost, ui.sm)} aria-label="Remove coupon" onClick={removeCoupon}>
++                      Remove
++                    </button>
++                  </div>
++                </div>
++              )
++            : (
++                <form className={cx(ui.field, promoError && ui.invalid)} onSubmit={(event) => void applyCoupon(event)} noValidate>
++                  <label htmlFor="cart-coupon">Coupon code</label>
++                  <div className={couponStyles.row}>
++                    <input id="cart-coupon" name="code" placeholder="Enter code" autoComplete="off" aria-invalid={promoError ? true : undefined} aria-describedby={promoError ? 'cart-coupon-error' : undefined} />
++                    <button type="submit" className={ui.btn} disabled={applying}>
++                      Apply
++                    </button>
++                  </div>
++                  {promoError && (
++                    <span id="cart-coupon-error" className={ui.error} role="alert">
++                      <Icon name="alert" size={15} />
++                      {promoError}
++                    </span>
++                  )}
++                </form>
++              )}
+           <OrderSummary quote={quote} error={error} />
+           {quote && (
+             <div className={styles.pay4}>
+diff --git a/client/src/pages/CheckoutPage.tsx b/client/src/pages/CheckoutPage.tsx
+index 0ded94e..07e2f38 100644
+--- a/client/src/pages/CheckoutPage.tsx
++++ b/client/src/pages/CheckoutPage.tsx
+@@ -1,16 +1,17 @@
+ import { zodResolver } from '@hookform/resolvers/zod';
+ import { useEffect, useState } from 'react';
++import type { FormEvent } from 'react';
+ import { useForm, useWatch } from 'react-hook-form';
+ import { Link, useNavigate } from 'react-router';
+ import { listAddresses } from '../api/account.ts';
+-import { toCartLines } from '../api/cart.ts';
++import { toCartLines, validateCoupon } from '../api/cart.ts';
+ import { ApiError } from '../api/http.ts';
+ import { createOrder } from '../api/orders.ts';
+ import type { Address } from '../api/types.ts';
+ import { forgetDraft, loadDraft, saveDraft } from '../checkoutDraft.ts';
+ import { AddressFields } from '../components/AddressFields.tsx';
+ import { CartNotices } from '../components/CartNotices.tsx';
+-import { CouponField } from '../components/CouponField.tsx';
++import couponStyles from '../components/CouponField.module.css';
+ import { cx } from '../components/cx.ts';
+ import { Icon } from '../components/Icon.tsx';
+ import { OrderSummary } from '../components/OrderSummary.tsx';
+@@ -43,6 +44,31 @@ export function CheckoutPage() {
+   const saved = useResource('addresses', listAddresses).data;
+   const [draft] = useState(() => loadDraft(user.id));
+   const [problem, setProblem] = useState<{ message: string; cart?: boolean }>();
++
++  const [codeError, setCodeError] = useState<string | null>(null);
++  const [sending, setSending] = useState(false);
++  const applyCoupon = async (event: FormEvent<HTMLFormElement>) => {
++    event.preventDefault();
++    const wanted = String(new FormData(event.currentTarget).get('code') ?? '').trim();
++    if (wanted === '') {
++      setCodeError('Enter a coupon code');
++      return;
++    }
++    setSending(true);
++    setCodeError(null);
++    try {
++      const accepted = await validateCoupon(wanted, toCartLines(items));
++      dispatch(couponSet(accepted.code));
++    } catch (reason) {
++      setCodeError(reason instanceof ApiError ? (reason.fields.code ?? reason.message) : 'The coupon could not be checked. Try again.');
++    } finally {
++      setSending(false);
++    }
++  };
++  const removeCoupon = () => {
++    setCodeError(null);
++    dispatch(couponSet(null));
++  };
+   const preferred = saved?.find((address) => address.isDefault) ?? saved?.[0];
+ 
+   const { register, handleSubmit, setError, setValue, reset, control, formState } = useForm<ShippingValues>({
+@@ -237,7 +263,38 @@ export function CheckoutPage() {
+             </ul>
+           )}
+           <hr className={ui.divider} />
+-          <CouponField description={quote?.coupon?.description} />
++          {couponCode
++            ? (
++                <div className={ui.stack} style={{ gap: 8 }}>
++                  <span className={ui.label}>Coupon code</span>
++                  <div className={couponStyles.applied}>
++                    <span className={ui.row} style={{ gap: 8 }}>
++                      <Icon name="tag" />
++                      <span>{quote?.coupon?.description ? `${couponCode} · ${quote.coupon.description}` : couponCode}</span>
++                    </span>
++                    <button type="button" className={cx(ui.btn, ui.ghost, ui.sm)} aria-label="Remove coupon" onClick={removeCoupon}>
++                      Remove
++                    </button>
++                  </div>
++                </div>
++              )
++            : (
++                <form className={cx(ui.field, codeError && ui.invalid)} onSubmit={(event) => void applyCoupon(event)} noValidate>
++                  <label htmlFor="checkout-coupon">Coupon code</label>
++                  <div className={couponStyles.row}>
++                    <input id="checkout-coupon" name="code" placeholder="Enter code" autoComplete="off" aria-invalid={codeError ? true : undefined} aria-describedby={codeError ? 'checkout-coupon-error' : undefined} />
++                    <button type="submit" className={ui.btn} disabled={sending}>
++                      Apply
++                    </button>
++                  </div>
++                  {codeError && (
++                    <span id="checkout-coupon-error" className={ui.error} role="alert">
++                      <Icon name="alert" size={15} />
++                      {codeError}
++                    </span>
++                  )}
++                </form>
++              )}
+           <OrderSummary quote={quote} error={quoteError} taxLabel="Tax" />
+           {plan === 'pay_in_4' && first && (
+             <div className={cx(ui.row, ui.between)}>
