@@ -15,7 +15,7 @@
     "memory": "128m",
     "args": ["--requirepass", "cartworks", "--maxmemory", "96mb", "--maxmemory-policy", "allkeys-lru"],
     "variables": {
-      "REDIS_URL": "redis://:cartworks@{{host}}:{{port}}"
+      "REDIS_URL": "redis://default:cartworks@{{host}}:{{port}}"
     }
   }
 }
