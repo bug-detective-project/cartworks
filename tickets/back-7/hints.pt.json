@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "Uma sessão tem duas metades. O navegador guarda um cookie com um id. O servidor guarda o que esse id significa, no Redis: `server/src/session.ts` configura isso, e `redis-cli -u \"$REDIS_URL\" keys 'session:*'` mostra as sessões vivas. Entre, saia e olhe as chaves de novo.",
+    "Agora leia a rota de sign-out em `server/src/routes/auth.ts`. Ela chama `res.clearCookie(...)` e responde 204: pede ao navegador para jogar fora a metade dele. Nada mexe na metade do servidor, então o id continua significando \"Maya\" para quem ainda o tiver.",
+    "Encerre a sessão no servidor antes de limpar o cookie. `server/src/session.ts` já exporta `endSession(req)`, que destrói a sessão da requisição no armazenamento: `await endSession(req); res.clearCookie(SESSION_COOKIE); res.status(204).end();`. Só a sessão desta requisição é destruída; os outros aparelhos da mesma conta têm cada um a sua."
+  ]
+}

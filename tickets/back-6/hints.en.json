@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "The store admin and the cart read the database and are right; the product page and the listings are not, and they fix themselves after five minutes. Something sits between those reads and the database. Read `server/src/productCache.ts`, and look at what is stored in Redis: `redis-cli -u \"$REDIS_URL\" keys 'product*'`.",
+    "The comment at the top of `productCache.ts` states the deal: whatever changes a product must call `invalidate`, because nothing else makes the shop forget what it showed before the five minutes end. Search the server for `cache.invalidate(`: placing an order calls it, a return calls it, a new review calls it, adding and removing a product in the admin call it. One of the routes that change a product does not.",
+    "`PATCH /admin/products/:id` in `server/src/routes/admin.ts` saves the product and answers. Add `await cache.invalidate(product.slug);` after the save and before the answer. `invalidate` deletes the product's own key and every listing (`products:*`), since any of them may show the product."
+  ]
+}

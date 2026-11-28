@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "O admin da loja e o carrinho leem o banco e estão certos; a página do produto e as listagens não estão, e se consertam sozinhas depois de cinco minutos. Alguma coisa fica entre essas leituras e o banco. Leia `server/src/productCache.ts`, e veja o que está guardado no Redis: `redis-cli -u \"$REDIS_URL\" keys 'product*'`.",
+    "O comentário no topo de `productCache.ts` diz o combinado: o que muda um produto tem que chamar `invalidate`, porque nada mais faz a loja esquecer o que mostrava antes dos cinco minutos acabarem. Procure `cache.invalidate(` no servidor: fazer um pedido chama, uma devolução chama, uma avaliação nova chama, adicionar e remover um produto no admin chamam. Uma das rotas que mudam um produto não chama.",
+    "A `PATCH /admin/products/:id`, em `server/src/routes/admin.ts`, salva o produto e responde. Acrescente `await cache.invalidate(product.slug);` depois de salvar e antes de responder. O `invalidate` apaga a chave do próprio produto e todas as listagens (`products:*`), já que qualquer uma pode mostrar o produto."
+  ]
+}

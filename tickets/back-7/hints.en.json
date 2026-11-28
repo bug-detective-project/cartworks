@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "A session has two halves. The browser holds a cookie with an id. The server holds what that id means, in Redis: `server/src/session.ts` sets it up, and `redis-cli -u \"$REDIS_URL\" keys 'session:*'` shows the sessions that are alive. Sign in, sign out, and look at the keys again.",
+    "Now read the sign-out route in `server/src/routes/auth.ts`. It calls `res.clearCookie(...)` and answers 204: it asks the browser to throw away its half. Nothing touches the server's half, so the id keeps meaning \"Maya\" for anyone who still has it.",
+    "End the session on the server before clearing the cookie. `server/src/session.ts` already exports `endSession(req)`, which destroys the session of the request in the store: `await endSession(req); res.clearCookie(SESSION_COOKIE); res.status(204).end();`. Only the session of this request is destroyed; other devices of the same account have their own."
+  ]
+}
