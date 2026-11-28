@@ -128,7 +128,13 @@ const REVIEWS: [rating: number, title: string, body: string][] = [
   [3, 'Nice, but smaller than I expected', 'Check the measurements before you order. The quality itself is fine.'],
   [5, 'Beautiful and useful', 'It sits out on the counter because it is too pretty to put away.'],
   [4, 'Solid choice', 'Simple, sturdy, and easy to clean. What more is there to ask?'],
+  [2, 'Not what the photos promise', 'The finish was uneven on mine and the color is duller in person. It works, but I expected more at this price.'],
+  [3, 'Fine, nothing special', 'It does what it should. I have seen the same thing for less elsewhere.'],
+  [1, 'Arrived damaged', 'There was a crack along one side when I opened the box. The return was easy, at least.'],
 ];
+
+/** New on the shelf: nobody reviewed these yet, so the shop has products with no stars too. */
+const NOT_REVIEWED = new Set(['Beeswax Taper Candles, pair', 'Terracotta Planter']);
 
 /** Writes the sample shop on empty tables: the catalog, the people, and orders around `today`. */
 export async function seedDatabase(dataSource: DataSource, today: string): Promise<void> {
@@ -252,6 +258,9 @@ export async function seedDatabase(dataSource: DataSource, today: string): Promi
       for (const [who, rating, title, body, daysAgo] of DUTCH_OVEN_REVIEWS) {
         reviews.push({ productId: product.id, userId: userCalled.get(who)!.id, rating, title, body, postedOn: day(daysAgo) });
       }
+      continue;
+    }
+    if (NOT_REVIEWED.has(product.name)) {
       continue;
     }
     // Two to four reviews each, always the same ones: nothing here is random.

@@ -115,8 +115,12 @@ code (`priceCents`).
 - **The API** (`server/src/routes/`) answers only `localhost` and `127.0.0.1`. Express 5 hands what
   an async route throws to the error handler of `server/src/app.ts`, which answers in JSON and logs
   only what nobody planned for.
+- **The shop's filters** (department, price, rating), the search and the order live in the address
+  (`client/src/shopFilters.ts`): every choice is a link, and the server does the filtering
+  (`GET /api/products`). Prices in the address are cents, like everywhere else.
 - **Screens** are supported down to 375px wide. Below 768px the header's menu collapses and the
-  tables of the store admin turn into cards. The colors are tokens in `client/src/index.css`; each
+  tables of the store admin turn into cards; below 1024px the shop's filters are a panel behind a
+  button. The colors are tokens in `client/src/index.css`; each
   component has its CSS Module, and the shared pieces are in `client/src/components/ui.module.css`.
 - **The photos** are from Wikimedia Commons, under free licenses; `client/public/images/CREDITS.md`
   lists each one.

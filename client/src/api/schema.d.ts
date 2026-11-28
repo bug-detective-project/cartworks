@@ -1108,6 +1108,12 @@ export interface operations {
                 /** @description Words of the name */
                 q?: string;
                 sort?: "featured" | "price_asc" | "price_desc" | "top_rated";
+                /** @description Only products that cost this much or more */
+                minPriceCents?: number;
+                /** @description Only products that cost this much or less */
+                maxPriceCents?: number;
+                /** @description Only products whose reviews average this many stars or more; a product nobody reviewed is left out */
+                minRating?: number;
             };
             header?: never;
             path?: never;

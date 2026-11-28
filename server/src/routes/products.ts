@@ -32,7 +32,10 @@ export function productRoutes(dataSource: DataSource, cache: ProductCache): Rout
   router.get('/products', async (req, res) => {
     const { category = '', q = '', sort = 'featured' } = req.query as { category?: string; q?: string; sort?: Sort };
     const words = q.trim().toLowerCase();
-    const items = await cache.getList(`${category}|${words}|${sort}`, async () => {
+    const [minPrice, maxPrice, minRating] = (['minPriceCents', 'maxPriceCents', 'minRating'] as const).map((name) => (req.query[name] === undefined ? undefined : Number(req.query[name])));
+    // Each combination of filters is a listing of its own in the cache.
+    const filters = [category, words, sort, minPrice ?? '', maxPrice ?? '', minRating ?? ''].join('|');
+    const items = await cache.getList(filters, async () => {
       const slugs = await categorySlugs(dataSource);
       const stars = await ratings(dataSource);
       const query = dataSource.getRepository(Product).createQueryBuilder('product').where('product.active = true');
@@ -43,6 +46,10 @@ export function productRoutes(dataSource: DataSource, cache: ProductCache): Rout
       return products
         .map((product) => productSummaryView(product, slugs.get(product.categoryId) ?? '', stars.get(product.id) ?? NO_RATING))
         .filter((product) => category === '' || product.category === category)
+        // Both ends of a price range are inside it.
+        .filter((product) => (minPrice === undefined || product.priceCents >= minPrice) && (maxPrice === undefined || product.priceCents <= maxPrice))
+        // "4 stars and up": a product nobody reviewed has no stars to count.
+        .filter((product) => minRating === undefined || (product.ratingAverage !== null && product.ratingAverage >= minRating))
         .sort(SORTS[sort]);
     });
     res.json({ items });

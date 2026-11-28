@@ -101,12 +101,13 @@ describe('the sample shop', () => {
     expect(returned).toMatchObject({ status: 'approved', refundCents: 5778 });
   });
 
-  it('every product has reviews, and the Dutch oven has the one with bold text', async () => {
+  it('every product has reviews but the two new on the shelf, and the Dutch oven has the one with bold text', async () => {
     const reviews = await dataSource.getRepository(Review).find();
     const products = await dataSource.getRepository(Product).find();
-    for (const product of products) {
-      expect(reviews.some((review) => review.productId === product.id)).toBe(true);
-    }
+    const notReviewed = products.filter((product) => !reviews.some((review) => review.productId === product.id));
+    expect(notReviewed.map((product) => product.name).sort()).toEqual(['Beeswax Taper Candles, pair', 'Terracotta Planter']);
+    // From one star to five: the rating filter of the shop has something to show in every band.
+    expect(new Set(reviews.map((review) => review.rating))).toEqual(new Set([1, 2, 3, 4, 5]));
     expect(reviews.every((review) => review.rating >= 1 && review.rating <= 5)).toBe(true);
     expect(reviews.some((review) => review.body.includes('**heavy**'))).toBe(true);
   });

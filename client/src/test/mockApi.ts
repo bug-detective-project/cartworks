@@ -102,7 +102,7 @@ export const PRODUCTS: ProductSummary[] = [
   summary(1, 'enameled-dutch-oven-5-5-qt', 'Enameled Dutch Oven, 5.5 qt', 'cookware', 12900, { badge: 'Best seller', colors: ['Persimmon', 'Juniper', 'Oat'], ratingAverage: 4.7, ratingCount: 3, stock: 24 }),
   summary(2, 'cast-iron-skillet-10-in', 'Cast Iron Skillet, 10 in', 'cookware', 4800, { ratingAverage: 4.9 }),
   summary(7, 'stoneware-cup-and-saucer', 'Stoneware Cup & Saucer', 'tableware', 2200, { colors: ['Lagoon', 'Sand'], stock: 48, ratingAverage: 4.8 }),
-  summary(9, 'acacia-salad-bowl-set', 'Acacia Salad Bowl Set', 'tableware', 7200, { compareAtCents: 8500, badge: 'Sale', ratingAverage: 4.2 }),
+  summary(9, 'acacia-salad-bowl-set', 'Acacia Salad Bowl Set', 'tableware', 7200, { compareAtCents: 8500, badge: 'Sale', ratingAverage: 3.4 }),
   summary(13, 'french-press-34-oz', 'French Press, 34 oz', 'coffee-and-tea', 3950, { stock: 3, ratingAverage: 4.4 }),
   summary(20, 'beeswax-taper-candles', 'Beeswax Taper Candles, pair', 'home', 1800, { stock: 0, ratingAverage: null, ratingCount: 0 }),
 ];
@@ -124,7 +124,16 @@ export function listProducts(request: MockRequest) {
   const category = request.query.get('category') ?? '';
   const words = (request.query.get('q') ?? '').toLowerCase();
   const sort = request.query.get('sort') ?? 'featured';
-  const items = PRODUCTS.filter((product) => (!category || product.category === category) && product.name.toLowerCase().includes(words));
+  const number = (name: string) => (request.query.has(name) ? Number(request.query.get(name)) : undefined);
+  const [minPrice, maxPrice, minRating] = [number('minPriceCents'), number('maxPriceCents'), number('minRating')];
+  const items = PRODUCTS.filter(
+    (product) =>
+      (!category || product.category === category)
+      && product.name.toLowerCase().includes(words)
+      && (minPrice === undefined || product.priceCents >= minPrice)
+      && (maxPrice === undefined || product.priceCents <= maxPrice)
+      && (minRating === undefined || (product.ratingAverage !== null && product.ratingAverage >= minRating)),
+  );
   const by: Record<string, (a: ProductSummary, b: ProductSummary) => number> = {
     featured: () => 0,
     price_asc: (a, b) => a.priceCents - b.priceCents,

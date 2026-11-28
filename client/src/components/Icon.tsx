@@ -23,6 +23,7 @@ const ICONS = {
   ),
   menu: <path d="M4 6h16M4 12h16M4 18h16" />,
   x: <path d="M18 6 6 18M6 6l12 12" />,
+  filter: <path d="M3 5h18M7 12h10M10 19h4" />,
   trash: (
     <>
       <path d="M3 6h18" />
