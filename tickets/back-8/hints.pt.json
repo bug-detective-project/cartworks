@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "Rode o `curl` do ticket e depois a linha do `psql`. A API diz que o nome é \"Customer\"; a linha em `users` não tem nome nenhum (aparece vazia na listagem: `NULL`). Então a palavra é acrescentada na saída. Daí vêm duas perguntas: quem escreve \"Customer\", e quem deixou uma linha ser gravada sem nome?",
+    "`grep -rn \"Customer'\" server/src` responde a primeira: `userView` e `reviewAuthor`, em `server/src/views.ts`, e `orderView`, em `server/src/orders.ts`, colocam uma palavra onde o nome está faltando. Isso é maquiagem no sintoma. A causa está antes, em dois lugares que deviam ter dito não: a `POST /auth/register`, em `server/src/routes/auth.ts` (leia o que ela faz com um nome só de espaços), e a própria coluna `name`, em `server/src/entities/User.ts` e na primeira migração.",
+    "Na rota de cadastro, tire os espaços do nome e recuse o que sobrar vazio, antes de gravar qualquer coisa: `const trimmed = name.trim(); if (trimmed === '') { throw new UnprocessableError({ name: 'Enter your name' }); }`. Depois faça o banco dizer a mesma coisa: `@Column({ type: 'text' }) name!: string;` na entidade e `\"name\" text NOT NULL` na migração (`npm run db:reset` reconstrói o seu banco). Sem conta sem nome, remova os três `?? 'Customer'`."
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "Run the `curl` of the ticket and then the `psql` line. The API says the name is \"Customer\"; the row in `users` has no name at all (it is empty in the listing: `NULL`). So the word is added on the way out. Two questions follow: who writes \"Customer\", and who let a row be stored without a name?",
+    "`grep -rn \"Customer'\" server/src` answers the first: `userView` and `reviewAuthor` in `server/src/views.ts`, and `orderView` in `server/src/orders.ts`, put a word where the name is missing. That is makeup on the symptom. The cause is upstream, in two places that should have said no: `POST /auth/register` in `server/src/routes/auth.ts` (read what it does with a name of spaces), and the `name` column itself, in `server/src/entities/User.ts` and in the first migration.",
+    "In the registration route, trim the name and refuse what is left empty, before anything is stored: `const trimmed = name.trim(); if (trimmed === '') { throw new UnprocessableError({ name: 'Enter your name' }); }`. Then make the database say the same: `@Column({ type: 'text' }) name!: string;` in the entity and `\"name\" text NOT NULL` in the migration (`npm run db:reset` rebuilds your database). With no account without a name, remove the three `?? 'Customer'`."
+  ]
+}

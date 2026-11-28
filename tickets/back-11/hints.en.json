@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "Open `server/openapi.yaml` and find the two operations by their ids: `adminSummary` and `changePassword`. For the first, follow the answer to the schema `AdminSummary`, and from `salesTodayCents` to `Cents`. For the second, read the list of `responses`: which statuses exist, and what does a 422 carry? Then run the `curl` commands of the ticket and compare, field by field.",
+    "The contract is right and the server is not. The summary is built in `server/src/routes/admin.ts` (`GET /admin/summary`): look at what is done to the total before it is sent. The password is changed in `server/src/routes/me.ts` (`PUT /me/password`): look at what happens when `verifyPassword` says no. Both carry a comment about \"the screen\": the server was shaped for one screen, and the screens of this shop were written against the contract.",
+    "Summary: send the number itself, `salesTodayCents: Number(sales?.total ?? 0)`. Formatting money is the client's job (`formatMoney` takes cents). Password: refuse the way every other route does, `throw new UnprocessableError({ currentPassword: 'This is not your current password' });`. The error handler turns it into the 422 with `fields` of the contract, and the form already shows it under the field."
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "hints": [
+    "Abra `server/openapi.yaml` e ache as duas operações pelos ids: `adminSummary` e `changePassword`. Na primeira, siga a resposta até o schema `AdminSummary`, e de `salesTodayCents` até `Cents`. Na segunda, leia a lista de `responses`: quais status existem, e o que um 422 carrega? Depois rode os comandos `curl` do ticket e compare, campo a campo.",
+    "O contrato está certo e o servidor não. O resumo é montado em `server/src/routes/admin.ts` (`GET /admin/summary`): veja o que é feito com o total antes de enviar. A senha é trocada em `server/src/routes/me.ts` (`PUT /me/password`): veja o que acontece quando o `verifyPassword` diz não. Os dois têm um comentário sobre \"the screen\": o servidor foi moldado para uma tela, e as telas desta loja foram escritas contra o contrato.",
+    "Resumo: envie o próprio número, `salesTodayCents: Number(sales?.total ?? 0)`. Formatar dinheiro é trabalho do cliente (o `formatMoney` recebe centavos). Senha: recuse como todas as outras rotas, `throw new UnprocessableError({ currentPassword: 'This is not your current password' });`. O tratador de erros transforma isso no 422 com `fields` do contrato, e o formulário já mostra embaixo do campo."
+  ]
+}
