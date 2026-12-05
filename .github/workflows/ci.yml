@@ -15,7 +15,7 @@ permissions:
 
 jobs:
   app:
-    uses: bug-detective-project/catalog/.github/workflows/app.yml@87c15ddfedff4ab727168b7d2148e4dfb42be28b # v1.10.0
+    uses: bug-detective-project/catalog/.github/workflows/app.yml@2dbf77de97899c1d382f2d9de3ce213d1999112d # v1.11.0
     with:
       services-file: services.json
       catalog-ref: 87c15ddfedff4ab727168b7d2148e4dfb42be28b
